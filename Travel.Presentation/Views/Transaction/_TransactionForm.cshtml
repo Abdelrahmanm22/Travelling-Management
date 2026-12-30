@@ -11,6 +11,14 @@
     <div>Booking <span class="fw-semibold font-monospace">@Model.BookingCode</span></div>
 </div>
 
+<div class="mb-3">
+    <label asp-for="GuestId" class="form-label"></label>
+    <select asp-for="GuestId" class="form-select" asp-items="Model.GuestOptions">
+        <option value="">— Choose passenger —</option>
+    </select>
+    <span asp-validation-for="GuestId" class="text-danger"></span>
+</div>
+
 <div class="row">
     <div class="col-md-3 mb-3">
         <label asp-for="Type" class="form-label"></label>
