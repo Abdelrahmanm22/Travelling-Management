@@ -19,6 +19,7 @@ namespace Travel.Repository.Data.Configrations
 
             builder.Property(x => x.GuestEmail).IsRequired().HasMaxLength(150);
             builder.Property(x => x.GuestPhone).IsRequired().HasMaxLength(30);
+            builder.Property(x => x.GuestSecondEmail).HasMaxLength(150);
 
             builder.Property(x => x.Category).IsRequired();
 
@@ -26,6 +27,10 @@ namespace Travel.Repository.Data.Configrations
 
             // Optional — nullability is inferred from the CLR types; only the length is pinned here.
             builder.Property(x => x.ArrivalFlightNo).HasMaxLength(20);
+            builder.Property(x => x.ArrivalFromAirport).HasMaxLength(FlightRoute.MaxLength);
+            builder.Property(x => x.ArrivalToAirport).HasMaxLength(FlightRoute.MaxLength);
+            builder.Property(x => x.DepartureFromAirport).HasMaxLength(FlightRoute.MaxLength);
+            builder.Property(x => x.DepartureToAirport).HasMaxLength(FlightRoute.MaxLength);
             builder.Property(x => x.DepartureFlightNo).HasMaxLength(20);
 
             builder.Property(x => x.Adults).IsRequired();

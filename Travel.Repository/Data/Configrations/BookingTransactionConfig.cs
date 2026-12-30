@@ -28,6 +28,14 @@ namespace Travel.Repository.Data.Configrations
                 .WithMany(b => b.Transactions)
                 .HasForeignKey(x => x.BookingId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // NO ACTION in the database: Bookings → Guests → Transactions beside Bookings →
+            // Transactions would be a second cascade path (SQL Server 1785). A passenger with
+            // payments can't be removed from a booking (BookingController.Edit refuses).
+            builder.HasOne(x => x.Guest)
+                .WithMany()
+                .HasForeignKey(x => x.GuestId)
+                .OnDelete(DeleteBehavior.ClientSetNull);
         }
     }
 

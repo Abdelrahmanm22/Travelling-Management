@@ -9,6 +9,8 @@ namespace Travel.Repository.Data.Configrations
         public void Configure(EntityTypeBuilder<BlockFlight> builder)
         {
             builder.Property(x => x.FlightNumber).IsRequired().HasMaxLength(20);
+            builder.Property(x => x.FromAirport).HasMaxLength(FlightRoute.MaxLength);
+            builder.Property(x => x.ToAirport).HasMaxLength(FlightRoute.MaxLength);
             builder.Property(x => x.CreatedByName).HasMaxLength(200);
             builder.Property(x => x.UpdatedByName).HasMaxLength(200);
 
