@@ -13,6 +13,8 @@ namespace Travel.Domain.Models
         public string Code { get; set; } = string.Empty;
 
         public string GuestEmail { get; set; } = string.Empty;
+        /// <summary>Optional extra contact address. The voucher is still addressed to <see cref="GuestEmail"/>.</summary>
+        public string? GuestSecondEmail { get; set; }
         public string GuestPhone { get; set; } = string.Empty;
         /// <summary>
         /// Nullable: bookings taken before nationalities became a lookup carry no value, and the
@@ -49,8 +51,12 @@ namespace Travel.Domain.Models
         // The times are nullable rather than defaulted: a blank form field mapping onto a
         // non-nullable TimeOnly would silently store (and display) a real-looking 00:00.
         public string? ArrivalFlightNo { get; set; }
+        public string? ArrivalFromAirport { get; set; }
+        public string? ArrivalToAirport { get; set; }
         public TimeOnly? ArrivalTime { get; set; }
         public string? DepartureFlightNo { get; set; }
+        public string? DepartureFromAirport { get; set; }
+        public string? DepartureToAirport { get; set; }
         public TimeOnly? DepartureTime { get; set; }
 
         /// <summary>
@@ -126,6 +132,58 @@ namespace Travel.Domain.Models
 
         /// <summary>Outstanding. Null while there is no total to owe against.</summary>
         public decimal? Balance => GrandTotal is { } total ? total - PaidTotal : null;
+
+        /// <summary>Money recorded against no passenger on this booking.</summary>
+        public decimal UnassignedPaid => Transactions
+            .Where(t => Guests.All(g => g.Id != t.GuestId))
+            .Sum(t => t.SignedAmount);
+
+        /// <summary>
+        /// One account per named passenger. A passenger owes the rate for their type plus the tours
+        /// they are ticked on. Extra nights (priced per room) and tour seats with no name are shared
+        /// equally by everyone except infants, to the cent. Needs Stays.Rates, Tours.Guests and
+        /// Transactions loaded, like <see cref="GrandTotal"/>.
+        /// </summary>
+        public IReadOnlyList<PassengerAccount> PassengerAccounts()
+        {
+            var guests = Guests.OrderBy(g => g.SortOrder).ToList();
+            decimal PaidBy(BookingGuest guest) => Transactions.Where(t => t.GuestId == guest.Id).Sum(t => t.SignedAmount);
+
+            if (!IsPriced)
+                return guests.Select(g => new PassengerAccount(g, null, PaidBy(g))).ToList();
+
+            decimal ToursOf(BookingGuest guest) =>
+                Tours.Where(t => t.Guests.Any(link => link.GuestId == guest.Id)).Sum(t => t.UnitPrice);
+
+            var shared = ExtraNightsTotal + ToursTotal - guests.Sum(g => ToursOf(g));
+            // Counted from the pax figures too, so a traveller not yet named isn't loaded onto the others.
+            var sharers = Math.Max(guests.Count(g => g.Type != GuestType.Infant), Adults + Children);
+            var cents = (long)Math.Round(shared * 100m);
+            var each = sharers > 0 ? cents / sharers : 0;
+            var leftover = sharers > 0 ? cents % sharers : 0;
+
+            var accounts = new List<PassengerAccount>(guests.Count);
+            foreach (var guest in guests)
+            {
+                var rate = guest.Type switch
+                {
+                    GuestType.Adult => AdultPrice,
+                    GuestType.Child => ChildPrice,
+                    _ => InfantPrice,
+                } ?? 0m;
+
+                var share = 0m;
+                if (guest.Type != GuestType.Infant)
+                {
+                    share = (each + (leftover > 0 ? 1 : 0)) / 100m;
+                    leftover--;
+                }
+
+                accounts.Add(new PassengerAccount(guest, rate + ToursOf(guest) + share, PaidBy(guest)));
+            }
+
+            return accounts;
+        }
 
         /// <summary>The lead guest's name — the booking's display name across the app.</summary>
         public string LeadGuestName =>

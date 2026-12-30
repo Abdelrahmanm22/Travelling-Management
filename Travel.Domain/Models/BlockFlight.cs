@@ -17,6 +17,9 @@ namespace Travel.Domain.Models
         public BlockServiceStatus BlockServiceStatus { get; set; } = null!;
 
         public string FlightNumber { get; set; } = string.Empty;
+        /// <summary>Required on every save; null only on flights recorded before routes were kept.</summary>
+        public string? FromAirport { get; set; }
+        public string? ToAirport { get; set; }
         public DateOnly FlightDate { get; set; }
         public TimeOnly FlightTime { get; set; }
 

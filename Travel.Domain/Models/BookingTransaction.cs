@@ -11,6 +11,13 @@ namespace Travel.Domain.Models
         public int BookingId { get; set; }
         public Booking Booking { get; set; } = null!;
 
+        /// <summary>
+        /// Which passenger paid. Null on entries recorded before payments were kept per passenger:
+        /// they still count toward the booking, just not toward anyone's own balance.
+        /// </summary>
+        public int? GuestId { get; set; }
+        public BookingGuest? Guest { get; set; }
+
         public TransactionType Type { get; set; } = TransactionType.Payment;
 
         public PaymentMethod Method { get; set; } = PaymentMethod.Cash;
