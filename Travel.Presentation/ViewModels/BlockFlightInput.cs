@@ -8,6 +8,8 @@ namespace Travel.Presentation.ViewModels
     public class BlockFlightInput
     {
         public string? FlightNumber { get; set; }
+        public string? FromAirport { get; set; }
+        public string? ToAirport { get; set; }
         public DateOnly? FlightDate { get; set; }
         public TimeOnly? FlightTime { get; set; }
 

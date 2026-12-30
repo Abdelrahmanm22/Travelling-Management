@@ -19,6 +19,11 @@ namespace Travel.Presentation.ViewModels
         [Display(Name = "Email")]
         public string GuestEmail { get; set; } = string.Empty;
 
+        [EmailAddress]
+        [StringLength(150)]
+        [Display(Name = "Second email")]
+        public string? GuestSecondEmail { get; set; }
+
         [Required(ErrorMessage = "Phone is required.")]
         [StringLength(30)]
         [Display(Name = "Phone")]
@@ -48,6 +53,14 @@ namespace Travel.Presentation.ViewModels
         [Display(Name = "Arrival flight no.")]
         public string? ArrivalFlightNo { get; set; }
 
+        [StringLength(50)]
+        [Display(Name = "Arrival from")]
+        public string? ArrivalFromAirport { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Arrival to")]
+        public string? ArrivalToAirport { get; set; }
+
         [DataType(DataType.Time)]
         [Display(Name = "Arrival time")]
         public TimeOnly? ArrivalTime { get; set; }
@@ -55,6 +68,14 @@ namespace Travel.Presentation.ViewModels
         [StringLength(20)]
         [Display(Name = "Departure flight no.")]
         public string? DepartureFlightNo { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Departure from")]
+        public string? DepartureFromAirport { get; set; }
+
+        [StringLength(50)]
+        [Display(Name = "Departure to")]
+        public string? DepartureToAirport { get; set; }
 
         [DataType(DataType.Time)]
         [Display(Name = "Departure time")]
@@ -306,6 +327,9 @@ namespace Travel.Presentation.ViewModels
 
     public class BookingGuestInput
     {
+        /// <summary>The stored row this passenger is, 0 for a new one. Payments point at it.</summary>
+        public int Id { get; set; }
+
         [Required(ErrorMessage = "Guest name is required.")]
         [StringLength(150)]
         [Display(Name = "Full name")]

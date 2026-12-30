@@ -17,6 +17,12 @@ namespace Travel.Presentation.ViewModels
         /// <summary>Display only — the booking can't be changed once an entry belongs to it.</summary>
         public string BookingCode { get; set; } = string.Empty;
 
+        /// <summary>Who paid. Required, except on an old entry that was never assigned.</summary>
+        [Display(Name = "Passenger")]
+        public int? GuestId { get; set; }
+
+        public IEnumerable<SelectListItem> GuestOptions { get; set; } = Enumerable.Empty<SelectListItem>();
+
         [Required(ErrorMessage = "Type is required.")]
         [Display(Name = "Type")]
         public TransactionType Type { get; set; } = TransactionType.Payment;

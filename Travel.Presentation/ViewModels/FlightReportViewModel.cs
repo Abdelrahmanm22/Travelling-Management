@@ -41,7 +41,9 @@ namespace Travel.Presentation.ViewModels
         DateOnly ArrivalDate,
         TimeOnly? ArrivalTime,
         string? ArrivalFlightNo,
+        string? ArrivalRoute,
         DateOnly DepartureDate,
         TimeOnly? DepartureTime,
-        string? DepartureFlightNo);
+        string? DepartureFlightNo,
+        string? DepartureRoute);
 }
