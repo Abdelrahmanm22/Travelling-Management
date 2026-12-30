@@ -133,10 +133,22 @@
                                         @* The visible cell is dd-MMM, which sorts wrong lexicographically. *@
                                         <td class="text-center" data-order="@r.ArrivalDate.ToString("yyyy-MM-dd")">@r.ArrivalDate.ToString("dd-MMM")</td>
                                         <td class="text-center">@(r.ArrivalTime is { } at ? at.ToString("HH\\:mm") : "—")</td>
-                                        <td class="text-center">@(string.IsNullOrWhiteSpace(r.ArrivalFlightNo) ? "—" : r.ArrivalFlightNo)</td>
+                                        <td class="text-center">
+                                            @(string.IsNullOrWhiteSpace(r.ArrivalFlightNo) ? "—" : r.ArrivalFlightNo)
+                                            @if (r.ArrivalRoute is not null)
+                                            {
+                                                <div class="small text-nowrap">@r.ArrivalRoute</div>
+                                            }
+                                        </td>
                                         <td class="text-center" data-order="@r.DepartureDate.ToString("yyyy-MM-dd")">@r.DepartureDate.ToString("dd-MMM")</td>
                                         <td class="text-center">@(r.DepartureTime is { } dt ? dt.ToString("HH\\:mm") : "—")</td>
-                                        <td class="text-center">@(string.IsNullOrWhiteSpace(r.DepartureFlightNo) ? "—" : r.DepartureFlightNo)</td>
+                                        <td class="text-center">
+                                            @(string.IsNullOrWhiteSpace(r.DepartureFlightNo) ? "—" : r.DepartureFlightNo)
+                                            @if (r.DepartureRoute is not null)
+                                            {
+                                                <div class="small text-nowrap">@r.DepartureRoute</div>
+                                            }
+                                        </td>
                                     </tr>
                                 }
                             </tbody>
