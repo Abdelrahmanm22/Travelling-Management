@@ -511,6 +511,14 @@ namespace Travel.Repository.Data.Migrations
                     b.Property<TimeOnly>("FlightTime")
                         .HasColumnType("time");
 
+                    b.Property<string>("FromAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ToAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -667,8 +675,16 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("ArrivalFromAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<TimeOnly?>("ArrivalTime")
                         .HasColumnType("time");
+
+                    b.Property<string>("ArrivalToAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("Category")
                         .HasColumnType("int");
@@ -694,8 +710,16 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("nvarchar(20)");
 
+                    b.Property<string>("DepartureFromAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<TimeOnly?>("DepartureTime")
                         .HasColumnType("time");
+
+                    b.Property<string>("DepartureToAirport")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("EmbarkDay")
                         .HasColumnType("int");
@@ -722,6 +746,10 @@ namespace Travel.Repository.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("GuestSecondEmail")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<decimal?>("InfantPrice")
                         .HasColumnType("decimal(18,2)");
@@ -1150,6 +1178,9 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("GuestId")
+                        .HasColumnType("int");
+
                     b.Property<int>("Method")
                         .HasColumnType("int");
 
@@ -1170,6 +1201,8 @@ namespace Travel.Repository.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BookingId");
+
+                    b.HasIndex("GuestId");
 
                     b.HasIndex("PaidOn");
 
@@ -2307,7 +2340,13 @@ namespace Travel.Repository.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Travel.Domain.Models.BookingGuest", "Guest")
+                        .WithMany()
+                        .HasForeignKey("GuestId");
+
                     b.Navigation("Booking");
+
+                    b.Navigation("Guest");
                 });
 
             modelBuilder.Entity("Travel.Domain.Models.InternalMovement", b =>
