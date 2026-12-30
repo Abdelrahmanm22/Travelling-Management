@@ -6,7 +6,7 @@ namespace Travel.Domain.Services.InternalMovements
     /// A booking's flight as read live from the booking (international) or from the arrival group's
     /// <c>BlockFlight</c> (domestic). Never stored on a movement.
     /// </summary>
-    public sealed record ResolvedFlight(string? Number, TimeOnly? Time, DateOnly Date)
+    public sealed record ResolvedFlight(string? Number, TimeOnly? Time, DateOnly Date, string? Route)
     {
         /// <summary>False when neither a number nor a time has been entered yet — "no flight recorded".</summary>
         public bool IsRecorded => !string.IsNullOrWhiteSpace(Number) || Time.HasValue;
