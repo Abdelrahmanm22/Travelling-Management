@@ -37,13 +37,18 @@ namespace Travel.Presentation.Helpers
             var parts = new List<string> { verb };
             if (hint.Flight.Time is { } t) parts[0] += " " + Time(t);
             if (!string.IsNullOrWhiteSpace(hint.Flight.Number)) parts.Add(hint.Flight.Number!.Trim());
+            if (hint.Flight.Route is { } route) parts.Add(route);
             return string.Join(" · ", parts);
         }
 
         public static string HintIcon(FlightLeg leg) => leg.IsArrival() ? "bxs-plane-land" : "bxs-plane-take-off";
 
-        public static string FlightNumber(MovementLine line) =>
-            line.FlightLeg is null ? "—" : string.IsNullOrWhiteSpace(line.Flight?.Number) ? "—" : line.Flight!.Number!.Trim();
+        public static string FlightNumber(MovementLine line)
+        {
+            if (line.FlightLeg is null) return "—";
+            var number = string.IsNullOrWhiteSpace(line.Flight?.Number) ? "—" : line.Flight!.Number!.Trim();
+            return line.Flight?.Route is { } route ? $"{number} · {route}" : number;
+        }
 
         public static string FlightTime(MovementLine line) =>
             line.FlightLeg is null ? "—" : Time(line.Flight?.Time);
