@@ -13,6 +13,13 @@
             <span asp-validation-for="GuestEmail" class="text-danger"></span>
         </div>
 
+        <div class="mb-3">
+            <label asp-for="GuestSecondEmail" class="form-label"></label>
+            <span class="text-muted">(optional)</span>
+            <input asp-for="GuestSecondEmail" type="email" class="form-control" />
+            <span asp-validation-for="GuestSecondEmail" class="text-danger"></span>
+        </div>
+
         <div class="row">
             <div class="col-sm-6 col-lg-12 mb-3">
                 <label asp-for="GuestPhone" class="form-label"></label>

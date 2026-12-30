@@ -170,7 +170,7 @@
                 <div class="row mb-4">
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Arrival</h6><p class="mb-0 fw-semibold">@booking.ArrivalDate.ToString("dd MMM yyyy")</p></div>
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Departure</h6><p class="mb-0 fw-semibold">@booking.DepartureDate.ToString("dd MMM yyyy")</p></div>
-                    <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Email / Phone</h6><p class="mb-0">@booking.GuestEmail<br />@booking.GuestPhone</p></div>
+                    <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Email / Phone</h6><p class="mb-0">@booking.GuestEmail<br />@if (!string.IsNullOrWhiteSpace(booking.GuestSecondEmail)) {<span class="d-block">@booking.GuestSecondEmail</span>}@booking.GuestPhone</p></div>
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Nationality</h6><p class="mb-0">@(booking.Nationality?.Name ?? "—")</p></div>
                 </div>
 
@@ -178,6 +178,7 @@
                     <div class="col-md-6">
                         <h6 class="text-muted text-uppercase font-size-12"><i class="bx bxs-plane-land me-1"></i>Arrival flight</h6>
                         <p class="mb-0 fw-semibold">@(string.IsNullOrWhiteSpace(booking.ArrivalFlightNo) ? "—" : booking.ArrivalFlightNo)</p>
+                        <p class="mb-0 fw-semibold">@(FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport) ?? "From / to not recorded")</p>
                         <p class="mb-0 text-muted">
                             Flight: @(booking.FlightArrivalDate?.ToString("dd MMM yyyy") ?? "—")
                             @if (booking.ArrivalTime is not null)
@@ -190,6 +191,7 @@
                     <div class="col-md-6">
                         <h6 class="text-muted text-uppercase font-size-12"><i class="bx bxs-plane-take-off me-1"></i>Departure flight</h6>
                         <p class="mb-0 fw-semibold">@(string.IsNullOrWhiteSpace(booking.DepartureFlightNo) ? "—" : booking.DepartureFlightNo)</p>
+                        <p class="mb-0 fw-semibold">@(FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport) ?? "From / to not recorded")</p>
                         <p class="mb-0 text-muted">
                             Flight: @(booking.FlightDepartureDate?.ToString("dd MMM yyyy") ?? "—")
                             @if (booking.DepartureTime is not null)
@@ -486,6 +488,10 @@
                                     <div class="mb-2">
                                         <div class="fw-bold">
                                             <span class="font-monospace">@flight.FlightNumber</span>
+                                            @if (flight.Route is { } route)
+                                            {
+                                                <text>· @route</text>
+                                            }
                                             · @flight.FlightDate.ToString("dd MMM yyyy") · @flight.FlightTime.ToString("HH:mm")
                                         </div>
                                         <ul class="list-unstyled mb-0">

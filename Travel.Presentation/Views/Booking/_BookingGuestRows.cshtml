@@ -27,6 +27,7 @@
                     </td>
                     <td class="guest-index">@(i + 1)</td>
                     <td>
+                        <input type="hidden" name="Guests[@i].Id" value="@guest.Id" class="guest-id" />
                         <input name="Guests[@i].FullName" value="@guest.FullName" maxlength="150"
                                class="form-control form-control-sm guest-name" placeholder="Full name as in passport" />
                         @Html.ValidationMessage($"Guests[{i}].FullName", new { @class = "text-danger small" })
@@ -55,7 +56,7 @@
 </div>
 
 <span asp-validation-for="LeadGuestIndex" class="text-danger d-block"></span>
-<small class="text-muted">Rows follow the counts above. The lead guest must be an adult.</small>
+<small class="text-muted">Rows follow the counts above. The lead guest must be an adult. Payments stay with their row, so move them first if a different person takes a paid row.</small>
 
 <template id="guest-row-template">
     <tr class="guest-row" data-type="Adult">
@@ -64,6 +65,7 @@
         </td>
         <td class="guest-index"></td>
         <td>
+            <input type="hidden" name="Guests[__INDEX__].Id" value="0" class="guest-id" />
             <input name="Guests[__INDEX__].FullName" maxlength="150" class="form-control form-control-sm guest-name" placeholder="Full name as in passport" />
         </td>
         <td>
