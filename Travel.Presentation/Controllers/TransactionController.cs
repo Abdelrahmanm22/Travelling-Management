@@ -66,13 +66,19 @@ namespace Travel.Presentation.Controllers
         }
 
         [Authorize(Policy = Permissions.Transactions.Create)]
-        public async Task<IActionResult> Create(int bookingId)
+        public async Task<IActionResult> Create(int bookingId, int? guestId)
         {
             var booking = await LoadBookingAsync(bookingId);
             if (booking is null)
                 return NotFound();
 
-            return View(new TransactionFormViewModel { BookingId = bookingId, BookingCode = booking.Code });
+            return View(new TransactionFormViewModel
+            {
+                BookingId = bookingId,
+                BookingCode = booking.Code,
+                GuestId = guestId,
+                GuestOptions = PassengerOptions(booking),
+            });
         }
 
         [HttpPost]
@@ -87,6 +93,8 @@ namespace Travel.Presentation.Controllers
                 return NotFound();
 
             model.BookingCode = booking.Code;
+            model.GuestOptions = PassengerOptions(booking);
+            ValidatePassenger(model, booking, required: true);
             // Nothing held yet on a new entry, so the cap is simply "at most one uploaded".
             ValidateFiles(model.ReceiptFiles);
 
@@ -96,6 +104,7 @@ namespace Travel.Presentation.Controllers
             var transaction = new BookingTransaction
             {
                 BookingId = model.BookingId,
+                GuestId = model.GuestId,
                 Type = model.Type,
                 Method = model.Method,
                 Amount = model.Amount,
@@ -133,6 +142,8 @@ namespace Travel.Presentation.Controllers
                 Id = transaction.Id,
                 BookingId = transaction.BookingId,
                 BookingCode = transaction.Booking?.Code ?? string.Empty,
+                GuestId = transaction.GuestId,
+                GuestOptions = PassengerOptions(transaction.Booking),
                 Type = transaction.Type,
                 Method = transaction.Method,
                 Amount = transaction.Amount,
@@ -157,6 +168,9 @@ namespace Travel.Presentation.Controllers
                 return NotFound();
 
             model.BookingCode = transaction.Booking?.Code ?? string.Empty;
+            model.GuestOptions = PassengerOptions(transaction.Booking);
+            // An entry from before payments were per passenger may stay unassigned.
+            ValidatePassenger(model, transaction.Booking!, required: transaction.GuestId is not null);
             // Count what survives this save: a ticked-for-removal receipt frees the slot, so replacing
             // one is a single round-trip rather than remove-save-edit-upload-save.
             var kept = transaction.Attachments.Count(a => !model.RemoveAttachmentIds.Contains(a.Id));
@@ -172,6 +186,8 @@ namespace Travel.Presentation.Controllers
 
             // BookingId is deliberately not read from the post: an entry never moves between bookings,
             // and honouring a tampered value would move money off one balance and onto another.
+            transaction.GuestId = model.GuestId;
+            transaction.Guest = transaction.Booking!.Guests.FirstOrDefault(g => g.Id == model.GuestId);
             transaction.Type = model.Type;
             transaction.Method = model.Method;
             transaction.Amount = model.Amount;
@@ -265,9 +281,32 @@ namespace Travel.Presentation.Controllers
             };
         }
 
-        private async Task<Booking?> LoadBookingAsync(int id) =>
-            await _unitOfWork.Repository<Booking>()
-                .GetByIdAsync(new BaseSpecifications<Booking>(b => b.Id == id));
+        private async Task<Booking?> LoadBookingAsync(int id)
+        {
+            var spec = new BaseSpecifications<Booking>(b => b.Id == id);
+            spec.AddInclude("Guests");
+            return await _unitOfWork.Repository<Booking>().GetByIdAsync(spec);
+        }
+
+        private static List<SelectListItem> PassengerOptions(Booking? booking) =>
+            (booking?.Guests ?? new List<BookingGuest>())
+                .OrderBy(g => g.SortOrder)
+                .Select(g => new SelectListItem(g.FullName, g.Id.ToString()))
+                .ToList();
+
+        // The id is checked against this booking, so a posted one can't put money on someone else's.
+        private void ValidatePassenger(TransactionFormViewModel model, Booking booking, bool required)
+        {
+            if (model.GuestId is { } guestId)
+            {
+                if (booking.Guests.All(g => g.Id != guestId))
+                    ModelState.AddModelError(nameof(model.GuestId), "That passenger isn't on this booking.");
+            }
+            else if (required && booking.Guests.Count > 0)
+            {
+                ModelState.AddModelError(nameof(model.GuestId), "Choose which passenger this payment is for.");
+            }
+        }
 
         /// <param name="alreadyHeld">
         /// Receipts the transaction will still have after this save — existing rows minus the ones

@@ -239,6 +239,8 @@ namespace Travel.Presentation.Controllers
             {
                 BlockServiceStatusId = row.Id,
                 FlightNumber = NormalizeFlightNumber(input.FlightNumber),
+                FromAirport = FlightRoute.Normalize(input.FromAirport),
+                ToAirport = FlightRoute.Normalize(input.ToAirport),
                 FlightDate = input.FlightDate!.Value,
                 FlightTime = input.FlightTime!.Value,
                 CreatedByName = user?.FullName,
@@ -287,6 +289,8 @@ namespace Travel.Presentation.Controllers
             var user = await _userManager.GetUserAsync(User);
 
             flight.FlightNumber = NormalizeFlightNumber(input.FlightNumber);
+            flight.FromAirport = FlightRoute.Normalize(input.FromAirport);
+            flight.ToAirport = FlightRoute.Normalize(input.ToAirport);
             flight.FlightDate = input.FlightDate!.Value;
             flight.FlightTime = input.FlightTime!.Value;
             flight.UpdatedAt = DateTime.UtcNow;
@@ -362,6 +366,10 @@ namespace Travel.Presentation.Controllers
             var number = NormalizeFlightNumber(input.FlightNumber);
             if (number.Length == 0) return "Enter the flight number.";
             if (number.Length > MaxFlightNumberLength) return $"The flight number can be at most {MaxFlightNumberLength} characters.";
+            if (FlightRoute.Normalize(input.FromAirport) is not { } from) return "Enter where the flight flies from.";
+            if (FlightRoute.Normalize(input.ToAirport) is not { } to) return "Enter where the flight flies to.";
+            if (from.Length > FlightRoute.MaxLength || to.Length > FlightRoute.MaxLength)
+                return $"From and To can be at most {FlightRoute.MaxLength} characters each.";
             if (input.FlightDate is null) return "Enter the flight date.";
             if (input.FlightTime is null) return "Enter the flight time.";
 

@@ -105,9 +105,11 @@ namespace Travel.Presentation.Controllers
                 booking.FlightArrivalDate ?? booking.ArrivalDate,
                 booking.ArrivalTime,
                 booking.ArrivalFlightNo,
+                FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport),
                 booking.FlightDepartureDate ?? booking.DepartureDate,
                 booking.DepartureTime,
-                booking.DepartureFlightNo))
+                booking.DepartureFlightNo,
+                FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport)))
             .ToList();
 
         // ─── Revenue ────────────────────────────────────────────────────────

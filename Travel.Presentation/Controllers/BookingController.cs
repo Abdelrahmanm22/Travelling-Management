@@ -69,6 +69,8 @@ namespace Travel.Presentation.Controllers
             var transaction = new BookingTransaction
             {
                 BookingId = booking.Id,
+                // The deposit goes against the lead guest; it can be moved from the booking page.
+                GuestId = booking.Guests.FirstOrDefault(g => g.IsLeadGuest)?.Id,
                 Type = TransactionType.Payment,
                 Method = model.FirstPaymentMethod,
                 Amount = model.FirstPaymentAmount!.Value,
@@ -489,6 +491,21 @@ namespace Travel.Presentation.Controllers
             if (booking is null)
                 return NotFound();
 
+            // A passenger with money against them can't drop off the booking.
+            var postedIds = (model.Guests ?? new()).Select(g => g.Id).ToHashSet();
+            var paidAndRemoved = booking.Guests
+                .Where(g => !postedIds.Contains(g.Id) && booking.Transactions.Any(t => t.GuestId == g.Id))
+                .Select(g => g.FullName)
+                .ToList();
+            if (paidAndRemoved.Count > 0)
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Payments are recorded for {string.Join(", ", paidAndRemoved)}. Move or delete those payments before removing them from the booking.");
+                model.ExistingAttachments = ToAttachmentViewModels(booking.Attachments);
+                await PopulateFormAsync(model, package);
+                return View(model);
+            }
+
             _mapper.Map(model, booking); // scalars only (Stays/DepartureDate/Extra*/prices ignored by the map)
             if (canEditPricing)
                 ApplyPricing(booking, model);
@@ -524,11 +541,14 @@ namespace Travel.Presentation.Controllers
                                    t.Guests.Select(link => GuestKey(booking.Guests, link.Guest)).ToList()))
                                .ToList();
 
-            // Same for the roster and rooming — rebuilt wholesale from the posted rows.
-            foreach (var guest in booking.Guests.ToList())
+            // The roster keeps its rows (payments point at them): matched by id, the rest added or removed.
+            var storedGuests = booking.Guests.ToList();
+            var guests = BuildGuests(model, storedGuests);
+            foreach (var guest in storedGuests.Except(guests))
                 _unitOfWork.Repository<BookingGuest>().Delete(guest);
-            var guests = BuildGuests(model);
             booking.Guests = guests;
+
+            // Rooming is rebuilt wholesale from the posted rows.
 
             foreach (var room in booking.Rooms.ToList())
                 _unitOfWork.Repository<BookingRoom>().Delete(room);
@@ -961,15 +981,22 @@ namespace Travel.Presentation.Controllers
         }
 
         // SortOrder is re-derived from position; the lead flag comes from the form's single radio group.
-        private static List<BookingGuest> BuildGuests(BookingViewModel model) =>
-            (model.Guests ?? new()).Select((input, index) => new BookingGuest
+        private static List<BookingGuest> BuildGuests(BookingViewModel model, IEnumerable<BookingGuest>? stored = null)
+        {
+            // Each stored row is handed out once, and only for an id that is on this booking.
+            var unused = (stored ?? Enumerable.Empty<BookingGuest>()).ToDictionary(g => g.Id);
+
+            return (model.Guests ?? new()).Select((input, index) =>
             {
-                FullName = input.FullName.Trim(),
-                Type = input.Type,
-                Age = input.Type == GuestType.Adult ? null : input.Age,
-                IsLeadGuest = index == model.LeadGuestIndex,
-                SortOrder = index,
+                var guest = unused.Remove(input.Id, out var found) ? found : new BookingGuest();
+                guest.FullName = input.FullName.Trim();
+                guest.Type = input.Type;
+                guest.Age = input.Type == GuestType.Adult ? null : input.Age;
+                guest.IsLeadGuest = index == model.LeadGuestIndex;
+                guest.SortOrder = index;
+                return guest;
             }).ToList();
+        }
 
         private static List<BookingRoom> BuildRooms(BookingViewModel model) =>
             (model.Rooms ?? new()).Select((input, index) => new BookingRoom
