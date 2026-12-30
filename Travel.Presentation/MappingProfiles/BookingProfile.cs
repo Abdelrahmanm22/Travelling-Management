@@ -57,6 +57,11 @@ namespace Travel.Presentation.MappingProfiles
             // that permission, so a POST from someone who can edit a booking but not price it leaves the
             // stored figures alone instead of nulling them.
             CreateMap<BookingViewModel, Booking>()
+                // Codes upper-cased and blanks stored as null.
+                .ForMember(d => d.ArrivalFromAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.ArrivalFromAirport)))
+                .ForMember(d => d.ArrivalToAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.ArrivalToAirport)))
+                .ForMember(d => d.DepartureFromAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.DepartureFromAirport)))
+                .ForMember(d => d.DepartureToAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.DepartureToAirport)))
                 .ForMember(d => d.Code, o => o.Ignore())
                 .ForMember(d => d.Status, o => o.Ignore())
                 .ForMember(d => d.AdultPrice, o => o.Ignore())
