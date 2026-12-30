@@ -40,6 +40,8 @@ namespace Travel.Domain.Services.BlockServices
     public sealed record BlockFlightLine(
         int Id,
         string FlightNumber,
+        string? FromAirport,
+        string? ToAirport,
         DateOnly FlightDate,
         TimeOnly FlightTime,
         IReadOnlyList<BlockFlightFileLine> Files,
@@ -47,6 +49,8 @@ namespace Travel.Domain.Services.BlockServices
         DateTime CreatedAt,
         string? CreatedByName)
     {
+        public string? Route => FlightRoute.Format(FromAirport, ToAirport);
+
         public bool Covers(int bookingId) => BookingIds.Contains(bookingId);
     }
 
@@ -94,7 +98,7 @@ namespace Travel.Domain.Services.BlockServices
                     row.Flights
                         .OrderBy(f => f.FlightDate).ThenBy(f => f.FlightTime).ThenBy(f => f.Id)
                         .Select(f => new BlockFlightLine(
-                            f.Id, f.FlightNumber, f.FlightDate, f.FlightTime,
+                            f.Id, f.FlightNumber, f.FromAirport, f.ToAirport, f.FlightDate, f.FlightTime,
                             f.Files.OrderBy(a => a.UploadedAt).ThenBy(a => a.Id)
                                 .Select(a => new BlockFlightFileLine(a.Id, a.FileUrl, a.OriginalFileName))
                                 .ToList(),
@@ -193,10 +197,12 @@ namespace Travel.Domain.Services.BlockServices
         // Every flight field is optional on the booking. The flight days fall back to the
         // package Arrival/DepartureDate beside them when null.
         string? ArrivalFlightNo,
+        string? ArrivalRoute,
         TimeOnly? ArrivalTime,
         DateOnly ArrivalDate,
         DateOnly? FlightArrivalDate,
         string? DepartureFlightNo,
+        string? DepartureRoute,
         TimeOnly? DepartureTime,
         DateOnly DepartureDate,
         DateOnly? FlightDepartureDate,
