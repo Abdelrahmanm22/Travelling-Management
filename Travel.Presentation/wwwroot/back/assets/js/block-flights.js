@@ -14,6 +14,8 @@
     var title = document.getElementById('block-flight-title');
     var idInput = document.getElementById('block-flight-id');
     var number = document.getElementById('block-flight-number');
+    var from = document.getElementById('block-flight-from');
+    var to = document.getElementById('block-flight-to');
     var date = document.getElementById('block-flight-date');
     var time = document.getElementById('block-flight-time');
     var dateNote = document.getElementById('block-flight-date-note');
@@ -89,6 +91,8 @@
         idInput.disabled = true;
         idInput.value = '';
         number.value = '';
+        from.value = '';
+        to.value = '';
         date.value = checkIn;
         time.value = '';
         // Only the bookings no flight here covers yet — the first flight therefore starts with everyone.
@@ -106,6 +110,8 @@
         idInput.disabled = false;
         idInput.value = btn.getAttribute('data-id');
         number.value = btn.getAttribute('data-number');
+        from.value = btn.getAttribute('data-from') || '';
+        to.value = btn.getAttribute('data-to') || '';
         date.value = btn.getAttribute('data-date');
         time.value = btn.getAttribute('data-time');
 
@@ -135,6 +141,8 @@
         var added = fileInput ? fileInput.files.length : 0;
 
         if (!number.value.trim()) problem = 'Enter the flight number.';
+        else if (!from.value.trim()) problem = 'Enter where the flight flies from.';
+        else if (!to.value.trim()) problem = 'Enter where the flight flies to.';
         else if (!date.value) problem = 'Enter the flight date.';
         else if (!time.value) problem = 'Enter the flight time.';
         else if (!bookingBoxes().some(function (b) { return b.checked; })) problem = 'Tick at least one booking on this flight.';

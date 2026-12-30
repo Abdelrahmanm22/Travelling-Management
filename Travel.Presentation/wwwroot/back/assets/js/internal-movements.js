@@ -239,6 +239,7 @@
             if (f && f.recorded) {
                 var parts = [];
                 if (f.number) parts.push(f.number);
+                if (f.route) parts.push(f.route);
                 if (f.time) parts.push(f.time);
                 if (f.date !== cfg.date) parts.push(f.dateText);
                 line.classList.add('text-muted');

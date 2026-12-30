@@ -1300,6 +1300,7 @@
                 var type = row.getAttribute('data-type');
                 if (type === 'Adult' && row.querySelector('.guest-lead').checked) leadAdultPos = kept.Adult.length;
                 kept[type].push({
+                    id: row.querySelector('.guest-id').value,
                     name: row.querySelector('.guest-name').value,
                     age: row.querySelector('.guest-age').value
                 });
@@ -1315,6 +1316,7 @@
 
                 var prev = kept[type][pos];
                 if (prev) {
+                    row.querySelector('.guest-id').value = prev.id;
                     row.querySelector('.guest-name').value = prev.name;
                     if (type !== 'Adult') row.querySelector('.guest-age').value = prev.age;
                 }
