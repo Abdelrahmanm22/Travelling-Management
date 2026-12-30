@@ -17,6 +17,7 @@ namespace Travel.Domain.Specifications.Transactions
                      && (type == null || t.Type == type))
         {
             AddInclude("Booking");
+            AddInclude("Guest");
             AddInclude("Attachments");
             SetOrderByDesc(t => t.PaidOn);
         }
@@ -24,7 +25,8 @@ namespace Travel.Domain.Specifications.Transactions
         /// <summary>One entry with everything the edit form and the delete path need.</summary>
         public TransactionSpec(int id) : base(t => t.Id == id)
         {
-            AddInclude("Booking");
+            // Guests: the passenger picker, and the name the audit trail records.
+            AddInclude("Booking.Guests");
             AddInclude("Attachments");
         }
 
