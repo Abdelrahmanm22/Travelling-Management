@@ -13,8 +13,8 @@ namespace Travel.Repository.Data.Auditing
     ///
     /// <para>
     /// 🔴 <b>The wholesale delete-and-recreate is the whole difficulty.</b> BookingController.Edit
-    /// deletes every BookingStay/BookingGuest/BookingRoom/BookingTour and adds fresh ones on
-    /// <em>every</em> save. A naive dump of the ChangeTracker would report "3 stays removed, 3 stays
+    /// deletes every BookingStay/BookingRoom/BookingTour and adds fresh ones on
+    /// <em>every</em> save (guests are updated in place, because payments point at them). A naive dump of the ChangeTracker would report "3 stays removed, 3 stays
     /// added" when the operator only fixed a phone number — noise that makes the trail useless within
     /// a week. <see cref="DiffChildren"/> therefore pairs Deleted rows with Added ones of the same
     /// type and SortOrder, compares them by value, and emits nothing when they match. Unpaired
@@ -106,6 +106,8 @@ namespace Travel.Repository.Data.Auditing
             {
                 var tx = (BookingTransaction)entry.Entity;
                 var label = $"{tx.Type} {tx.Amount:0.00} on {tx.PaidOn:dd MMM yyyy}";
+                if (PassengerName(context, tx.GuestId) is { } passenger)
+                    label = $"{label} ({passenger})";
 
                 var changes = entry.State switch
                 {
@@ -113,6 +115,14 @@ namespace Travel.Repository.Data.Auditing
                     EntityState.Deleted => Single("Transaction", label, "Deleted", label, null, AuditChangeKind.Removed),
                     _ => DiffProperties(entry, "Transaction", label),
                 };
+
+                // Names, not row ids, when a payment moves between passengers.
+                foreach (var change in changes.Where(c => c.Field == nameof(BookingTransaction.GuestId)))
+                {
+                    change.Field = "Passenger";
+                    change.OldValue = PassengerName(context, int.TryParse(change.OldValue, out var oldId) ? oldId : null);
+                    change.NewValue = PassengerName(context, int.TryParse(change.NewValue, out var newId) ? newId : null);
+                }
 
                 if (changes.Count > 0)
                     Bucket(byBooking, tx.BookingId).AddRange(changes);
@@ -135,6 +145,12 @@ namespace Travel.Repository.Data.Auditing
                 });
             }
         }
+
+        private static string? PassengerName(TravelContext context, int? guestId) =>
+            guestId is null
+                ? null
+                : context.ChangeTracker.Entries<BookingGuest>()
+                    .FirstOrDefault(e => e.Entity.Id == guestId)?.Entity.FullName;
 
         /// <summary>
         /// Pairs Deleted with Added rows of the same parent and SortOrder and diffs them by value.
@@ -260,11 +276,8 @@ namespace Travel.Repository.Data.Auditing
         /// through <see cref="CompareByValue"/>, since an Added link's <c>GuestId</c> is a temporary key.
         ///
         /// <para>
-        /// A tour logs only when its guests differ by <b>both</b> name and identity — identity being
-        /// type + position among that type, the key BookingController re-points preserved tours by.
-        /// Names alone would re-log every tour a renamed guest is on (the Guest row already records
-        /// the rename); raw position alone would log "John, Tom → John, Tom" when adding an adult
-        /// shifts the child down a row. A changed headcount is also logged as the tour's Pax by
+        /// A tour logs only when its guests differ by <b>both</b> name and guest row. Names alone would
+        /// re-log every tour a renamed guest is on (the Guest row already records the rename). A changed headcount is also logged as the tour's Pax by
         /// <see cref="DiffChildren"/>.
         /// </para>
         ///
@@ -306,9 +319,7 @@ namespace Travel.Repository.Data.Auditing
                 if (Names(before) == Names(after))
                     continue;
 
-                var oldRoster = RosterOf(entries, EntityState.Deleted, oldTour.BookingId);
-                var newRoster = RosterOf(entries, EntityState.Added, oldTour.BookingId);
-                if (before.Select(g => KeyOf(oldRoster, g)).SequenceEqual(after.Select(g => KeyOf(newRoster, g))))
+                if (before.SequenceEqual(after))
                     continue;
 
                 var kind = before.Count == 0 ? AuditChangeKind.Added
@@ -320,14 +331,6 @@ namespace Travel.Repository.Data.Auditing
                     Names(before), Names(after), kind));
             }
         }
-
-        private static List<BookingGuest> RosterOf(List<EntityEntry> entries, EntityState state, int bookingId) =>
-            entries.Where(e => e.State == state && e.Entity is BookingGuest g && g.BookingId == bookingId)
-                   .Select(e => (BookingGuest)e.Entity)
-                   .ToList();
-
-        private static (GuestType, int) KeyOf(List<BookingGuest> roster, BookingGuest guest) =>
-            (guest.Type, roster.Count(g => g.Type == guest.Type && g.SortOrder < guest.SortOrder));
 
         /// <summary>One rate field, emitted only when it actually moved. Kind follows which side is absent.</summary>
         private static void AddRateChange(
