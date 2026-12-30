@@ -424,6 +424,10 @@ Bookings carry supporting documents: **Flights** and **Passports** (each many fi
 
 `Booking.ArrivalDate`/`DepartureDate` are the **package** dates — they drive the itinerary generator and Block Services grouping. Flight details are a separate, optional, operator-entered fact: `ArrivalFlightNo?`/`ArrivalTime?`/`DepartureFlightNo?`/`DepartureTime?` (all nullable — a blank form field mapping onto a non-nullable `TimeOnly` would silently store, and display, a real-looking `00:00`) plus `FlightArrivalDate?`/`FlightDepartureDate?`. A guest routinely flies in the night before the package starts and out after it ends, so the flight date is never assumed to equal the package date; a null flight date **displays** as a fallback to the package date but is stored separately.
 
+**Every flight has a From and a To** (`FlightRoute`, shown as "CAI → LXR"): four optional columns on
+`Booking` (arrival and departure) and `FromAirport`/`ToAirport` on `BlockFlight`, where both are required on
+save. Free text with airport suggestions (`_AirportOptions`); rows recorded earlier stay null.
+
 **The flight dates are recorded exactly as entered and are deliberately unvalidated against the package dates** (removed 2026-08-11). They used to be required to bracket the package — arrive on or before, depart on or after — enforced in three places at once: `ValidateFlightDates` in `BookingController`, a submit-time `toastr` gate in `booking-form.js`, and native `min`/`max` on the two date inputs. All three are gone. The rule was wrong in practice: a late joiner flies in *after* the package starts and an early leaver flies out *before* it ends, and an operator who can't record that has no way to save the booking at all. Nothing downstream depends on the ordering — these fields drive no itinerary, no grouping, no derived date; they are display-only. `syncFlightDates()` still **defaults** each field to the corresponding package date until the operator edits it (clearing a field resumes mirroring) — a convenience, not a constraint, and the only reason `flightDirty` exists.
 
 **Create posts a client-built schedule instead of always regenerating server-side.** `Create.cshtml` calls the same `Preview` JSON endpoint Edit's "Regenerate" button uses, renders the stays as editable cards, and posts them as `model.Stays`. `BookingController.Create` uses them verbatim (`BuildStaysFromInputsAsync`, the same path `Edit` already used) whenever `model.Stays` is non-empty; an empty list means the client script never ran (JS blocked, stale page) and Create falls back to generating server-side from the package, same as before this change.
@@ -727,6 +731,13 @@ positive**) · `PaidOn` · `Reference?` · `Notes?` · `CreatedById`/`CreatedByN
 | Editable and deletable, gated on their own permissions | An internal ops tool where figures get mistyped daily. Every change lands in the audit trail, so a corrected figure is never a silent one |
 | `BookingId` is **not** read from the Edit post | An entry never moves between bookings; honouring a tampered value would move money off one balance onto another |
 | Uploads carry `[RequestSizeLimit]` + `[RequestFormLimits]` | The 2026-08-02 Kestrel gotcha. Every upload path in this app needs both or a multi-file post dies at ~28.6MB **before** model binding, surfacing as a misleading antiforgery error |
+
+**Every payment belongs to a passenger** (`BookingTransaction.GuestId`). Required on new entries;
+entries from before stay null and count toward the booking only. `Booking.PassengerAccounts()` is the
+one owner of each passenger's price (own rate + own tours + an equal share of extra nights, infants
+excluded), paid and balance. Because payments point at `BookingGuest` rows, `Booking/Edit` updates the
+roster in place (matched by the posted `Guests[i].Id`) and refuses to remove a passenger who has paid.
+The deposit taken on Create goes to the lead guest.
 
 **The first payment is taken on Create.** `ValidateFirstPayment` requires **at least 10% of
 `GrandTotal`**, and runs only when the user holds **both** `Bookings.EditPricing` (there's a total to
