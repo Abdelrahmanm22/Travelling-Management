@@ -33,6 +33,20 @@
                     <input type="hidden" name="id" id="block-flight-id" disabled />
 
                     <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-from">From</label>
+                            <input type="text" class="form-control" name="FromAirport" id="block-flight-from"
+                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. CAI" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-to">To</label>
+                            <input type="text" class="form-control" name="ToAirport" id="block-flight-to"
+                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. LXR" />
+                        </div>
+                    </div>
+                    <partial name="_AirportOptions" />
+
+                    <div class="row">
                         <div class="col-md-4 mb-3">
                             <label class="form-label" for="block-flight-number">Flight number</label>
                             <input type="text" class="form-control" name="FlightNumber" id="block-flight-number"

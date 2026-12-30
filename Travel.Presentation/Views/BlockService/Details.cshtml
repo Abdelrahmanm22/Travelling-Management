@@ -234,6 +234,7 @@
                                         <div>
                                             <div class="fw-bold">
                                                 <span class="font-monospace">@flight.FlightNumber</span>
+                                                · @(flight.Route ?? "From / to not recorded")
                                                 · @flight.FlightDate.ToString("dd MMM yyyy") · @flight.FlightTime.ToString("HH:mm")
                                             </div>
                                             @if (flight.FlightDate != s.CheckInDate)
@@ -249,6 +250,8 @@
                                                 <button type="button" class="btn btn-sm btn-light js-flight-edit"
                                                         data-id="@flight.Id"
                                                         data-number="@flight.FlightNumber"
+                                                        data-from="@flight.FromAirport"
+                                                        data-to="@flight.ToAirport"
                                                         data-date="@flight.FlightDate.ToString("yyyy-MM-dd")"
                                                         data-time="@flight.FlightTime.ToString("HH:mm")"
                                                         data-booking-ids="@System.Text.Json.JsonSerializer.Serialize(flight.BookingIds)"
@@ -335,7 +338,7 @@
                                 @foreach (var flight in b.DomesticFlights)
                                 {
                                     <span class="badge bg-info-subtle text-info ms-1 d-print-none">
-                                        <i class="bx bxs-plane-alt me-1"></i>@flight.FlightNumber · @flight.FlightDate.ToString("dd MMM") @flight.FlightTime.ToString("HH:mm")
+                                        <i class="bx bxs-plane-alt me-1"></i>@flight.FlightNumber@(flight.Route is { } route ? $" · {route}" : "") · @flight.FlightDate.ToString("dd MMM") @flight.FlightTime.ToString("HH:mm")
                                     </span>
                                 }
                                 <div class="text-muted font-size-12 mt-1">@b.PackageName</div>
@@ -366,6 +369,10 @@
                             <div class="col-md-4">
                                 <h6 class="text-muted text-uppercase font-size-12 mb-1"><i class="bx bxs-plane-land me-1"></i>Arrival flight</h6>
                                 <span>@(string.IsNullOrWhiteSpace(b.ArrivalFlightNo) ? "—" : b.ArrivalFlightNo)</span>
+                                @if (b.ArrivalRoute is not null)
+                                {
+                                    <span class="d-block">@b.ArrivalRoute</span>
+                                }
                                 @* Falls back to the package date, but only once some flight detail is known. *@
                                 @if (b.FlightArrivalDate is not null || b.ArrivalTime is not null || !string.IsNullOrWhiteSpace(b.ArrivalFlightNo))
                                 {
@@ -381,6 +388,10 @@
                             <div class="col-md-4">
                                 <h6 class="text-muted text-uppercase font-size-12 mb-1"><i class="bx bxs-plane-take-off me-1"></i>Departure flight</h6>
                                 <span>@(string.IsNullOrWhiteSpace(b.DepartureFlightNo) ? "—" : b.DepartureFlightNo)</span>
+                                @if (b.DepartureRoute is not null)
+                                {
+                                    <span class="d-block">@b.DepartureRoute</span>
+                                }
                                 @if (b.FlightDepartureDate is not null || b.DepartureTime is not null || !string.IsNullOrWhiteSpace(b.DepartureFlightNo))
                                 {
                                     <small class="text-muted d-block">
