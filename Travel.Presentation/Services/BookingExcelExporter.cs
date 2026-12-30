@@ -43,13 +43,15 @@ namespace Travel.Presentation.Services
             ExcelFormat.WriteField(sheet, row++, "PAX", PaxBreakdown(booking), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Rooms", ExcelFormat.FormatRooms(rooms), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Email", booking.GuestEmail, LastColumn);
+            if (!string.IsNullOrWhiteSpace(booking.GuestSecondEmail))
+                ExcelFormat.WriteField(sheet, row++, "Second email", booking.GuestSecondEmail, LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Phone", booking.GuestPhone, LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Nationality", booking.Nationality?.Name ?? "—", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Visa included", booking.VisaIncluded ? "Yes" : "No", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Arrival flight",
-                ExcelFormat.FormatFlight(booking.ArrivalFlightNo, booking.FlightArrivalDate, booking.ArrivalDate, booking.ArrivalTime), LastColumn);
+                ExcelFormat.FormatFlight(booking.ArrivalFlightNo, FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport), booking.FlightArrivalDate, booking.ArrivalDate, booking.ArrivalTime), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Departure flight",
-                ExcelFormat.FormatFlight(booking.DepartureFlightNo, booking.FlightDepartureDate, booking.DepartureDate, booking.DepartureTime), LastColumn);
+                ExcelFormat.FormatFlight(booking.DepartureFlightNo, FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport), booking.FlightDepartureDate, booking.DepartureDate, booking.DepartureTime), LastColumn);
 
             if (booking.ExtraNights > 0)
             {
@@ -252,6 +254,30 @@ namespace Travel.Presentation.Services
             sheet.Cell(row, 1).Value = "BALANCE";
             WriteMoney(sheet.Cell(row, 4), booking.Balance ?? 0m);
             sheet.Range(row, 1, row, 4).Style.Font.Bold = true;
+            row += 2;
+
+            var passengerHeading = sheet.Cell(row, 1);
+            passengerHeading.Value = "PER PASSENGER";
+            passengerHeading.Style.Font.Bold = true;
+            row++;
+
+            ExcelFormat.WriteHeaderRow(sheet, row++,
+                "Passenger", $"Price ({Money.Code})", $"Paid ({Money.Code})", $"Balance ({Money.Code})");
+
+            foreach (var account in booking.PassengerAccounts())
+            {
+                sheet.Cell(row, 1).Value = account.Guest.FullName;
+                if (account.Due is { } due) WriteMoney(sheet.Cell(row, 2), due);
+                WriteMoney(sheet.Cell(row, 3), account.Paid);
+                if (account.Balance is { } balance) WriteMoney(sheet.Cell(row, 4), balance);
+                row++;
+            }
+
+            if (booking.UnassignedPaid != 0)
+            {
+                sheet.Cell(row, 1).Value = "Not assigned to a passenger";
+                WriteMoney(sheet.Cell(row, 3), booking.UnassignedPaid);
+            }
         }
 
         private static void WriteMoney(IXLCell cell, decimal amount)

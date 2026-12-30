@@ -74,13 +74,14 @@ namespace Travel.Presentation.Services
         /// back to the package date — but only once something else about the flight is known, so a
         /// booking with no flight details doesn't show a date it never recorded.
         /// </summary>
-        public static string FormatFlight(string? flightNo, DateOnly? flightDate, DateOnly packageDate, TimeOnly? time)
+        public static string FormatFlight(string? flightNo, string? route, DateOnly? flightDate, DateOnly packageDate, TimeOnly? time)
         {
-            if (string.IsNullOrWhiteSpace(flightNo) && flightDate is null && time is null)
+            if (string.IsNullOrWhiteSpace(flightNo) && route is null && flightDate is null && time is null)
                 return "—";
 
             var when = $"{flightDate ?? packageDate:dd MMM}" + (time is { } t ? $" {t:HH\\:mm}" : "");
-            return string.IsNullOrWhiteSpace(flightNo) ? when : $"{flightNo.Trim()} · {when}";
+            var flight = string.Join(" · ", new[] { flightNo?.Trim(), route }.Where(p => !string.IsNullOrEmpty(p)));
+            return flight.Length == 0 ? when : $"{flight} · {when}";
         }
 
         public static string FormatRooms(IReadOnlyList<RoomTally> rooms) =>

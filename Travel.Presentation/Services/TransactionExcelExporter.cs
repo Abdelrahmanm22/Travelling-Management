@@ -32,7 +32,7 @@ namespace Travel.Presentation.Services
 
             var row = 4;
             ExcelFormat.WriteHeaderRow(sheet, row++,
-                "Date", "Booking", "Guest", "Type", "Method", "Reference", $"Amount ({Money.Code})");
+                "Date", "Booking", "Passenger", "Type", "Method", "Reference", $"Amount ({Money.Code})");
 
             sheet.SheetView.FreezeRows(row - 1);
 
@@ -40,7 +40,7 @@ namespace Travel.Presentation.Services
             {
                 sheet.Cell(row, 1).Value = t.PaidOn.ToString("dd MMM yyyy");
                 sheet.Cell(row, 2).Value = t.Booking?.Code ?? "—";
-                sheet.Cell(row, 3).Value = t.Booking?.LeadGuestName ?? "—";
+                sheet.Cell(row, 3).Value = t.Guest?.FullName ?? $"Not assigned ({t.Booking?.LeadGuestName ?? "—"})";
                 sheet.Cell(row, 4).Value = ExcelFormat.TransactionTypeText(t.Type);
                 sheet.Cell(row, 5).Value = ExcelFormat.PaymentMethodText(t.Method);
                 sheet.Cell(row, 6).Value = t.Reference ?? "—";

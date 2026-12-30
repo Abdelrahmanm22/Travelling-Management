@@ -46,18 +46,21 @@ namespace Travel.Presentation.Services
 
                 sheet.Cell(row, 3).Value = line.ArrivalDate.ToString("dd-MMM");
                 sheet.Cell(row, 4).Value = Time(line.ArrivalTime);
-                sheet.Cell(row, 5).Value = FlightNo(line.ArrivalFlightNo);
+                sheet.Cell(row, 5).Value = Flight(line.ArrivalFlightNo, line.ArrivalRoute);
+                sheet.Cell(row, 5).Style.Alignment.WrapText = true;
 
                 sheet.Cell(row, 6).Value = line.DepartureDate.ToString("dd-MMM");
                 sheet.Cell(row, 7).Value = Time(line.DepartureTime);
-                sheet.Cell(row, 8).Value = FlightNo(line.DepartureFlightNo);
+                sheet.Cell(row, 8).Value = Flight(line.DepartureFlightNo, line.DepartureRoute);
+                sheet.Cell(row, 8).Style.Alignment.WrapText = true;
 
                 sheet.Range(row, 3, row, LastColumn).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 sheet.Range(row, 1, row, LastColumn).Style.Alignment.Vertical = XLAlignmentVerticalValues.Center;
 
                 // Wrapped text is clipped to the default row height unless the height is set — Excel
                 // only auto-fits a wrapped cell when the user touches the row.
-                sheet.Row(row).Height = LineHeight * Math.Max(line.PaxNames.Count, 1);
+                var flightLines = line.ArrivalRoute is null && line.DepartureRoute is null ? 1 : 2;
+                sheet.Row(row).Height = LineHeight * Math.Max(line.PaxNames.Count, flightLines);
                 row++;
             }
 
@@ -69,6 +72,8 @@ namespace Travel.Presentation.Services
             sheet.Columns(1, LastColumn).AdjustToContents();
             // AdjustToContents ignores wrapping, so a long name would otherwise stretch column B off the page.
             sheet.Column(2).Width = 34;
+            sheet.Column(5).Width = Math.Max(sheet.Column(5).Width, 16);
+            sheet.Column(8).Width = Math.Max(sheet.Column(8).Width, 16);
 
             using var stream = new MemoryStream();
             workbook.SaveAs(stream);
@@ -97,8 +102,12 @@ namespace Travel.Presentation.Services
 
         private static string Time(TimeOnly? time) => time is { } t ? t.ToString("HH\\:mm") : "—";
 
-        private static string FlightNo(string? flightNo) =>
-            string.IsNullOrWhiteSpace(flightNo) ? "—" : flightNo.Trim();
+        // Route on its own line under the number, so the client's eight columns stay as they are.
+        private static string Flight(string? flightNo, string? route)
+        {
+            var number = string.IsNullOrWhiteSpace(flightNo) ? "—" : flightNo.Trim();
+            return route is null ? number : $"{number}\n{route}";
+        }
 
         public static string FileName(DateOnly? from, DateOnly? to) => (from, to) switch
         {
