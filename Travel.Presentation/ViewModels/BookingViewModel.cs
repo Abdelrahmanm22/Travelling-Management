@@ -65,6 +65,10 @@ namespace Travel.Presentation.ViewModels
         [Display(Name = "Arrival time")]
         public TimeOnly? ArrivalTime { get; set; }
 
+        [DataType(DataType.Time)]
+        [Display(Name = "Arrival take-off time")]
+        public TimeOnly? ArrivalTakeOffTime { get; set; }
+
         [StringLength(20)]
         [Display(Name = "Departure flight no.")]
         public string? DepartureFlightNo { get; set; }
@@ -80,6 +84,10 @@ namespace Travel.Presentation.ViewModels
         [DataType(DataType.Time)]
         [Display(Name = "Departure time")]
         public TimeOnly? DepartureTime { get; set; }
+
+        [DataType(DataType.Time)]
+        [Display(Name = "Departure landing time")]
+        public TimeOnly? DepartureLandingTime { get; set; }
 
         // When left empty the display falls back to the package date.
         [DataType(DataType.Date)]

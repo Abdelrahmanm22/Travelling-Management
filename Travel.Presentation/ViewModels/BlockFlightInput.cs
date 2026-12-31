@@ -12,6 +12,7 @@ namespace Travel.Presentation.ViewModels
         public string? ToAirport { get; set; }
         public DateOnly? FlightDate { get; set; }
         public TimeOnly? FlightTime { get; set; }
+        public TimeOnly? LandingTime { get; set; }
 
         /// <summary>Repeated <c>name="BookingIds"</c> checkboxes — never <c>asp-for</c>.</summary>
         public List<int> BookingIds { get; set; } = new();

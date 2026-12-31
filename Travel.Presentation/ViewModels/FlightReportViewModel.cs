@@ -39,11 +39,7 @@ namespace Travel.Presentation.ViewModels
         string BookingCode,
         IReadOnlyList<string> PaxNames,
         DateOnly ArrivalDate,
-        TimeOnly? ArrivalTime,
-        string? ArrivalFlightNo,
-        string? ArrivalRoute,
+        string ArrivalFlight,
         DateOnly DepartureDate,
-        TimeOnly? DepartureTime,
-        string? DepartureFlightNo,
-        string? DepartureRoute);
+        string DepartureFlight);
 }
