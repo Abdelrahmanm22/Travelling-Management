@@ -34,33 +34,38 @@
 
                     <div class="row">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label" for="block-flight-from">From</label>
-                            <input type="text" class="form-control" name="FromAirport" id="block-flight-from"
-                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. CAI" />
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="block-flight-to">To</label>
-                            <input type="text" class="form-control" name="ToAirport" id="block-flight-to"
-                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. LXR" />
-                        </div>
-                    </div>
-                    <partial name="_AirportOptions" />
-
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label" for="block-flight-number">Flight number</label>
-                            <input type="text" class="form-control" name="FlightNumber" id="block-flight-number"
-                                   maxlength="20" autocomplete="off" placeholder="MS 351" />
-                        </div>
-                        <div class="col-md-4 mb-3">
                             <label class="form-label" for="block-flight-date">Flight date</label>
                             <input type="date" class="form-control" name="FlightDate" id="block-flight-date" />
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label class="form-label" for="block-flight-time">Flight time</label>
-                            <input type="time" class="form-control" name="FlightTime" id="block-flight-time" />
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-number">Flight number</label>
+                            <input type="text" class="form-control" name="FlightNumber"
+                                   maxlength="20" autocomplete="off" placeholder="MS 351" id="block-flight-number" />
                         </div>
                     </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-from">From</label>
+                            <input type="text" class="form-control" name="FromAirport"
+                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. CAI" id="block-flight-from" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-to">To</label>
+                            <input type="text" class="form-control" name="ToAirport"
+                                   maxlength="50" list="airport-options" autocomplete="off" placeholder="e.g. LXR" id="block-flight-to" />
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-time">Departs</label>
+                            <input type="time" class="form-control" name="FlightTime" id="block-flight-time" />
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="block-flight-landing">Lands (optional)</label>
+                            <input type="time" class="form-control" name="LandingTime" id="block-flight-landing" />
+                        </div>
+                    </div>
+                    <partial name="_AirportOptions" />
                     <small class="text-muted d-block mb-3 d-none" id="block-flight-date-note"></small>
 
                     <div class="mb-3">
