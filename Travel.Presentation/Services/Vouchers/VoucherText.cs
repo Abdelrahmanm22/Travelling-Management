@@ -20,11 +20,12 @@ namespace Travel.Presentation.Services.Vouchers
         public required string BookingNo { get; init; }
         public required string Arrival { get; init; }
         public required string Departure { get; init; }
-        public required string Flight { get; init; }
         public required string Lands { get; init; }              // {0} time
         public required string Departs { get; init; }            // {0} time
         public required string FlightToFollow { get; init; }
-        public required string DomesticFlight { get; init; }       // {0} flight no, {1} date, {2} time
+        public required string FlightFrom { get; init; }         // {0} city
+        public required string FlightTo { get; init; }           // {0} city
+        public required string DomesticFlight { get; init; }       // {0} the flight line
         public required string DomesticFlightToFollow { get; init; }
         public required string Itinerary { get; init; }
         public required string ArrivalIn { get; init; }          // {0} city
@@ -109,11 +110,12 @@ namespace Travel.Presentation.Services.Vouchers
             BookingNo = "Booking no.",
             Arrival = "Arrival",
             Departure = "Departure",
-            Flight = "Flight",
             Lands = "lands {0}",
             Departs = "departs {0}",
             FlightToFollow = "Flight details to follow",
-            DomesticFlight = "Domestic flight {0} · {1} · {2}",
+            FlightFrom = "from {0}",
+            FlightTo = "to {0}",
+            DomesticFlight = "Domestic flight · {0}",
             DomesticFlightToFollow = "Domestic flight details to follow",
             Itinerary = "Your itinerary",
             ArrivalIn = "Arrival in {0}",
@@ -162,11 +164,12 @@ namespace Travel.Presentation.Services.Vouchers
             BookingNo = "Nº da reserva",
             Arrival = "Chegada",
             Departure = "Partida",
-            Flight = "Voo",
             Lands = "pouso às {0}",
             Departs = "decolagem às {0}",
             FlightToFollow = "Detalhes do voo a confirmar",
-            DomesticFlight = "Voo doméstico {0} · {1} · {2}",
+            FlightFrom = "de {0}",
+            FlightTo = "para {0}",
+            DomesticFlight = "Voo doméstico · {0}",
             DomesticFlightToFollow = "Detalhes do voo doméstico a confirmar",
             Itinerary = "Seu roteiro",
             ArrivalIn = "Chegada em {0}",

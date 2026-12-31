@@ -47,6 +47,9 @@ namespace Travel.Presentation.Services.Vouchers
             var toCity = stays.LastOrDefault()?.Destination?.Name?.Trim() ?? fromCity;
 
             var arrivalDate = booking.FlightArrivalDate ?? booking.ArrivalDate;
+            var words = new FlightWords(t.Departs, t.Lands, t.FlightFrom, t.FlightTo);
+            var arrivalFlight = FlightLine.Arrival(booking, words, t.Culture) ?? t.FlightToFollow;
+            var departureFlight = FlightLine.Departure(booking, words, t.Culture) ?? t.FlightToFollow;
             var departureDate = booking.FlightDepartureDate ?? booking.DepartureDate;
 
             var guests = booking.Guests
@@ -66,7 +69,7 @@ namespace Travel.Presentation.Services.Vouchers
             var timeline = new List<VoucherTimelineItem>
             {
                 new(VoucherTimelineKind.Arrival, arrivalDate.ToString("dd"), t.MonthShort(arrivalDate),
-                    string.Format(t.ArrivalIn, fromCity), FlightLine(t, booking.ArrivalFlightNo, FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport), booking.ArrivalTime, t.Lands),
+                    string.Format(t.ArrivalIn, fromCity), arrivalFlight,
                     t.ArrivalTag, null, null),
             };
 
@@ -80,11 +83,11 @@ namespace Travel.Presentation.Services.Vouchers
                 timeline.Add(new(VoucherTimelineKind.Stay, stay.CheckInDate.ToString("dd"), t.MonthShort(stay.CheckInDate),
                     stay.Destination?.Name?.Trim() ?? "—", hotel,
                     stay.IsCruise ? t.CruiseTag : null, t.Nights(stay.Nights), t.Range(stay.CheckInDate, checkOut),
-                    DomesticFlightLines(t, booking, stay, blocks)));
+                    DomesticFlightLines(t, words, booking, stay, blocks)));
             }
 
             timeline.Add(new(VoucherTimelineKind.Departure, departureDate.ToString("dd"), t.MonthShort(departureDate),
-                string.Format(t.DepartureFrom, toCity), FlightLine(t, booking.DepartureFlightNo, FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport), booking.DepartureTime, t.Departs),
+                string.Format(t.DepartureFrom, toCity), departureFlight,
                 t.DepartureTag, null, null));
 
             var pax = new List<string> { t.Adults(booking.Adults) };
@@ -104,8 +107,8 @@ namespace Travel.Presentation.Services.Vouchers
                 PaxSummary: string.Join(" · ", pax),
                 // Completed bookings already ran; only the derived "not yet confirmed" state warns.
                 IsPending: booking.Status == BookingStatus.InProgress,
-                Arrival: new VoucherFlight(t.LongDate(arrivalDate), FlightLine(t, booking.ArrivalFlightNo, FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport), booking.ArrivalTime, t.Lands)),
-                Departure: new VoucherFlight(t.LongDate(departureDate), FlightLine(t, booking.DepartureFlightNo, FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport), booking.DepartureTime, t.Departs)),
+                Arrival: new VoucherFlight(t.LongDate(arrivalDate), arrivalFlight),
+                Departure: new VoucherFlight(t.LongDate(departureDate), departureFlight),
                 Timeline: timeline,
                 Guests: guests,
                 ContactEmail: _options.ContactEmail,
@@ -117,7 +120,7 @@ namespace Travel.Presentation.Services.Vouchers
         }
 
         private static IReadOnlyList<string>? DomesticFlightLines(
-            VoucherText t, Booking booking, BookingStay stay, IReadOnlyList<BookingBlockLine> blocks)
+            VoucherText t, FlightWords words, Booking booking, BookingStay stay, IReadOnlyList<BookingBlockLine> blocks)
         {
             // Every block line carries this booking's own category, so destination + date picks the group.
             var flights = blocks
@@ -126,21 +129,11 @@ namespace Travel.Presentation.Services.Vouchers
 
             if (flights.Count > 0)
                 return flights
-                    .Select(f => string.Format(t.DomesticFlight, f.Route is null ? f.FlightNumber : $"{f.FlightNumber} · {f.Route}",
-                        f.FlightDate.ToString("dd MMM", t.Culture).Replace(".", ""), f.FlightTime.ToString("HH:mm")))
+                    .Select(f => string.Format(t.DomesticFlight, FlightLine.Format(f.FlightDate, f.FlightNumber,
+                        f.FromAirport, f.ToAirport, f.FlightTime, f.LandingTime, FlightDay.TakeOff, words, t.Culture)))
                     .ToList();
 
             return stay.RequiresDomesticFlight ? new[] { t.DomesticFlightToFollow } : null;
-        }
-
-        /// <summary>"Flight MS 774 · GRU → CAI · lands 03:40" — any part may be missing; all missing reads "to follow".</summary>
-        private static string FlightLine(VoucherText t, string? flightNo, string? route, TimeOnly? time, string timeFormat)
-        {
-            var parts = new List<string>();
-            if (!string.IsNullOrWhiteSpace(flightNo)) parts.Add($"{t.Flight} {flightNo.Trim()}");
-            if (route is not null) parts.Add(route);
-            if (time is { } tm) parts.Add(string.Format(timeFormat, tm.ToString("HH:mm")));
-            return parts.Count == 0 ? t.FlightToFollow : string.Join(" · ", parts);
         }
 
         private static string Initials(string fullName)
