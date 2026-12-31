@@ -177,28 +177,12 @@
                 <div class="row mb-4">
                     <div class="col-md-6">
                         <h6 class="text-muted text-uppercase font-size-12"><i class="bx bxs-plane-land me-1"></i>Arrival flight</h6>
-                        <p class="mb-0 fw-semibold">@(string.IsNullOrWhiteSpace(booking.ArrivalFlightNo) ? "—" : booking.ArrivalFlightNo)</p>
-                        <p class="mb-0 fw-semibold">@(FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport) ?? "From / to not recorded")</p>
-                        <p class="mb-0 text-muted">
-                            Flight: @(booking.FlightArrivalDate?.ToString("dd MMM yyyy") ?? "—")
-                            @if (booking.ArrivalTime is not null)
-                            {
-                                <text>· @booking.ArrivalTime.Value.ToString("HH:mm")</text>
-                            }
-                        </p>
+                        <p class="mb-0 fw-semibold">@(FlightLine.Arrival(booking) ?? "No flight details yet")</p>
                         <p class="mb-0 text-muted">Package: @booking.ArrivalDate.ToString("dd MMM yyyy")</p>
                     </div>
                     <div class="col-md-6">
                         <h6 class="text-muted text-uppercase font-size-12"><i class="bx bxs-plane-take-off me-1"></i>Departure flight</h6>
-                        <p class="mb-0 fw-semibold">@(string.IsNullOrWhiteSpace(booking.DepartureFlightNo) ? "—" : booking.DepartureFlightNo)</p>
-                        <p class="mb-0 fw-semibold">@(FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport) ?? "From / to not recorded")</p>
-                        <p class="mb-0 text-muted">
-                            Flight: @(booking.FlightDepartureDate?.ToString("dd MMM yyyy") ?? "—")
-                            @if (booking.DepartureTime is not null)
-                            {
-                                <text>· @booking.DepartureTime.Value.ToString("HH:mm")</text>
-                            }
-                        </p>
+                        <p class="mb-0 fw-semibold">@(FlightLine.Departure(booking) ?? "No flight details yet")</p>
                         <p class="mb-0 text-muted">Package: @booking.DepartureDate.ToString("dd MMM yyyy")</p>
                     </div>
                 </div>
@@ -475,7 +459,7 @@
                     <div class="row">
                         @foreach (var leg in domesticLegs)
                         {
-                            <div class="col-md-6 col-xl-4 mb-3">
+                            <div class="col-12 mb-3">
                                 <h6 class="text-muted text-uppercase font-size-12">
                                     @CategoryBadges.GroupLabel(leg.Stay.Destination?.Name ?? "—", booking.Category, leg.Stay.CheckInDate)
                                 </h6>
@@ -487,12 +471,7 @@
                                 {
                                     <div class="mb-2">
                                         <div class="fw-bold">
-                                            <span class="font-monospace">@flight.FlightNumber</span>
-                                            @if (flight.Route is { } route)
-                                            {
-                                                <text>· @route</text>
-                                            }
-                                            · @flight.FlightDate.ToString("dd MMM yyyy") · @flight.FlightTime.ToString("HH:mm")
+                                            @flight.Text
                                         </div>
                                         <ul class="list-unstyled mb-0">
                                             @foreach (var doc in flight.Files)
