@@ -34,24 +34,14 @@ namespace Travel.Presentation.Helpers
             if (!hint.Flight.IsRecorded)
                 return $"{verb} — flight not recorded";
 
-            var parts = new List<string> { verb };
-            if (hint.Flight.Time is { } t) parts[0] += " " + Time(t);
-            if (!string.IsNullOrWhiteSpace(hint.Flight.Number)) parts.Add(hint.Flight.Number!.Trim());
-            if (hint.Flight.Route is { } route) parts.Add(route);
-            return string.Join(" · ", parts);
+            return hint.Flight.Text is { } line ? $"{verb} · {line}" : verb;
         }
 
         public static string HintIcon(FlightLeg leg) => leg.IsArrival() ? "bxs-plane-land" : "bxs-plane-take-off";
 
-        public static string FlightNumber(MovementLine line)
-        {
-            if (line.FlightLeg is null) return "—";
-            var number = string.IsNullOrWhiteSpace(line.Flight?.Number) ? "—" : line.Flight!.Number!.Trim();
-            return line.Flight?.Route is { } route ? $"{number} · {route}" : number;
-        }
-
-        public static string FlightTime(MovementLine line) =>
-            line.FlightLeg is null ? "—" : Time(line.Flight?.Time);
+        /// <summary>The report's Flight column.</summary>
+        public static string Flight(MovementLine line) =>
+            line.FlightLeg is null ? "—" : line.Flight?.Text ?? "—";
 
         /// <summary>The report's Status column: the review reason first, then the amber warning, else blank.</summary>
         public static string Status(MovementLine line) =>
