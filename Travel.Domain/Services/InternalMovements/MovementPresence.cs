@@ -175,13 +175,14 @@ namespace Travel.Domain.Services.InternalMovements
         private static ResolvedFlight International(Booking booking, FlightLeg leg) =>
             leg == FlightLeg.InternationalArrival
                 ? new ResolvedFlight(booking.ArrivalFlightNo, booking.ArrivalTime, LandingDate(booking),
-                    FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport))
+                    FlightLine.Arrival(booking))
                 : new ResolvedFlight(booking.DepartureFlightNo, booking.DepartureTime, TakeOffDate(booking),
-                    FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport));
+                    FlightLine.Departure(booking));
 
         private static ResolvedFlight ToResolved(BlockFlight flight) =>
             new(flight.FlightNumber, flight.FlightTime, flight.FlightDate,
-                FlightRoute.Format(flight.FromAirport, flight.ToAirport));
+                FlightLine.Format(flight.FlightDate, flight.FlightNumber, flight.FromAirport, flight.ToAirport,
+                    flight.FlightTime, flight.LandingTime, FlightDay.TakeOff));
 
         // Domestic flights into here: those ticking the booking on the group of one of its stays here.
         private static IEnumerable<BlockFlight> ArrivalFlights(
