@@ -44,12 +44,15 @@ namespace Travel.Domain.Services.BlockServices
         string? ToAirport,
         DateOnly FlightDate,
         TimeOnly FlightTime,
+        TimeOnly? LandingTime,
         IReadOnlyList<BlockFlightFileLine> Files,
         IReadOnlySet<int> BookingIds,
         DateTime CreatedAt,
         string? CreatedByName)
     {
-        public string? Route => FlightRoute.Format(FromAirport, ToAirport);
+        /// <summary>The flight as every screen writes it.</summary>
+        public string Text => FlightLine.Format(FlightDate, FlightNumber, FromAirport, ToAirport,
+            FlightTime, LandingTime, FlightDay.TakeOff)!;
 
         public bool Covers(int bookingId) => BookingIds.Contains(bookingId);
     }
@@ -98,7 +101,7 @@ namespace Travel.Domain.Services.BlockServices
                     row.Flights
                         .OrderBy(f => f.FlightDate).ThenBy(f => f.FlightTime).ThenBy(f => f.Id)
                         .Select(f => new BlockFlightLine(
-                            f.Id, f.FlightNumber, f.FromAirport, f.ToAirport, f.FlightDate, f.FlightTime,
+                            f.Id, f.FlightNumber, f.FromAirport, f.ToAirport, f.FlightDate, f.FlightTime, f.LandingTime,
                             f.Files.OrderBy(a => a.UploadedAt).ThenBy(a => a.Id)
                                 .Select(a => new BlockFlightFileLine(a.Id, a.FileUrl, a.OriginalFileName))
                                 .ToList(),
@@ -197,13 +200,12 @@ namespace Travel.Domain.Services.BlockServices
         // Every flight field is optional on the booking. The flight days fall back to the
         // package Arrival/DepartureDate beside them when null.
         string? ArrivalFlightNo,
-        string? ArrivalRoute,
-        TimeOnly? ArrivalTime,
+        // The arrival written out by FlightLine; null when only dates are known.
+        string? ArrivalText,
         DateOnly ArrivalDate,
         DateOnly? FlightArrivalDate,
         string? DepartureFlightNo,
-        string? DepartureRoute,
-        TimeOnly? DepartureTime,
+        string? DepartureText,
         DateOnly DepartureDate,
         DateOnly? FlightDepartureDate,
         IReadOnlyList<BlockGuestLine> Guests,
