@@ -95,18 +95,10 @@
                         <table id="flights-table" class="table table-bordered table-hover align-middle mb-0" style="width:100%">
                             <thead class="table-light text-center">
                                 <tr>
-                                    <th rowspan="2" class="align-middle" style="width:130px">Booking No</th>
-                                    <th rowspan="2" class="align-middle">Pax Names</th>
-                                    <th colspan="3">ARRIVAL</th>
-                                    <th colspan="3">DEPARTURE</th>
-                                </tr>
-                                <tr>
-                                    <th>Flight Date</th>
-                                    <th>Arrival Time</th>
-                                    <th>Flight Number</th>
-                                    <th>Flight Date</th>
-                                    <th>Departure Time</th>
-                                    <th>Flight Number</th>
+                                    <th style="width:130px">Booking No</th>
+                                    <th>Pax Names</th>
+                                    <th>Arrival flight</th>
+                                    <th>Departure flight</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -130,25 +122,9 @@
                                                 }
                                             }
                                         </td>
-                                        @* The visible cell is dd-MMM, which sorts wrong lexicographically. *@
-                                        <td class="text-center" data-order="@r.ArrivalDate.ToString("yyyy-MM-dd")">@r.ArrivalDate.ToString("dd-MMM")</td>
-                                        <td class="text-center">@(r.ArrivalTime is { } at ? at.ToString("HH\\:mm") : "—")</td>
-                                        <td class="text-center">
-                                            @(string.IsNullOrWhiteSpace(r.ArrivalFlightNo) ? "—" : r.ArrivalFlightNo)
-                                            @if (r.ArrivalRoute is not null)
-                                            {
-                                                <div class="small text-nowrap">@r.ArrivalRoute</div>
-                                            }
-                                        </td>
-                                        <td class="text-center" data-order="@r.DepartureDate.ToString("yyyy-MM-dd")">@r.DepartureDate.ToString("dd-MMM")</td>
-                                        <td class="text-center">@(r.DepartureTime is { } dt ? dt.ToString("HH\\:mm") : "—")</td>
-                                        <td class="text-center">
-                                            @(string.IsNullOrWhiteSpace(r.DepartureFlightNo) ? "—" : r.DepartureFlightNo)
-                                            @if (r.DepartureRoute is not null)
-                                            {
-                                                <div class="small text-nowrap">@r.DepartureRoute</div>
-                                            }
-                                        </td>
+                                        @* The line starts with the day, which sorts wrong as text. *@
+                                        <td class="text-nowrap" data-order="@r.ArrivalDate.ToString("yyyy-MM-dd")">@r.ArrivalFlight</td>
+                                        <td class="text-nowrap" data-order="@r.DepartureDate.ToString("yyyy-MM-dd")">@r.DepartureFlight</td>
                                     </tr>
                                 }
                             </tbody>
@@ -165,7 +141,6 @@
     <script src="~/back/assets/libs/datatables.net-bs4/js/dataTables.bootstrap4.min.js"></script>
     <script>
         $(function () {
-            // Complex header: DataTables takes its columns from the deepest header row.
             // Every column is sortable, so there are no positional columnDefs to keep in step.
             $('#flights-table').DataTable({ order: [[2, 'asc']], pageLength: 25 });
         });
