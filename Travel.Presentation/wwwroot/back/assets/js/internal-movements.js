@@ -237,13 +237,8 @@
 
             var f = b.flights[leg];
             if (f && f.recorded) {
-                var parts = [];
-                if (f.number) parts.push(f.number);
-                if (f.route) parts.push(f.route);
-                if (f.time) parts.push(f.time);
-                if (f.date !== cfg.date) parts.push(f.dateText);
                 line.classList.add('text-muted');
-                line.textContent = '✈ ' + parts.join(' · ');
+                line.textContent = '✈ ' + f.text;
             } else {
                 line.classList.add('text-warning');
                 line.appendChild(document.createTextNode('No flight recorded on this booking'));
