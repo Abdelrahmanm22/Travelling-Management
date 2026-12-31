@@ -24,7 +24,7 @@ namespace Travel.Presentation.Services
 
             var headers = new List<string> { "Date", "Pickup time", "Booking code", "Lead guest", "Pax", "Movement" };
             if (model.ShowDestination) headers.Add("Destination");
-            headers.AddRange(new[] { "Hotel", "Flight no", "Flight time", "Driver", "Status" });
+            headers.AddRange(new[] { "Hotel", "Flight", "Driver", "Status" });
             var lastColumn = headers.Count;
 
             ExcelFormat.WriteHeaderRow(sheet, HeaderRow, headers.ToArray());
@@ -49,8 +49,7 @@ namespace Travel.Presentation.Services
                     sheet.Cell(row, c++).Value = r.Movement;
                     if (model.ShowDestination) sheet.Cell(row, c++).Value = r.Destination;
                     sheet.Cell(row, c++).Value = r.Hotel;
-                    sheet.Cell(row, c++).Value = r.FlightNo;
-                    sheet.Cell(row, c++).Value = r.FlightTime;
+                    sheet.Cell(row, c++).Value = r.Flight;
                     sheet.Cell(row, c++).Value = r.Driver;
                     var status = sheet.Cell(row, c);
                     status.Value = r.Status;

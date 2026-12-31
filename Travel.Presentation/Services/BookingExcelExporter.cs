@@ -49,9 +49,9 @@ namespace Travel.Presentation.Services
             ExcelFormat.WriteField(sheet, row++, "Nationality", booking.Nationality?.Name ?? "—", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Visa included", booking.VisaIncluded ? "Yes" : "No", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Arrival flight",
-                ExcelFormat.FormatFlight(booking.ArrivalFlightNo, FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport), booking.FlightArrivalDate, booking.ArrivalDate, booking.ArrivalTime), LastColumn);
+                ExcelFormat.FormatFlight(FlightLine.Arrival(booking), booking.FlightArrivalDate), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Departure flight",
-                ExcelFormat.FormatFlight(booking.DepartureFlightNo, FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport), booking.FlightDepartureDate, booking.DepartureDate, booking.DepartureTime), LastColumn);
+                ExcelFormat.FormatFlight(FlightLine.Departure(booking), booking.FlightDepartureDate), LastColumn);
 
             if (booking.ExtraNights > 0)
             {

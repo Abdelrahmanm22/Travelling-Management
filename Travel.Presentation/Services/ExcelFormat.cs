@@ -1,3 +1,4 @@
+using Travel.Domain.Models;
 using ClosedXML.Excel;
 using Travel.Domain.Enums;
 using Travel.Domain.Services.BlockServices;
@@ -69,20 +70,9 @@ namespace Travel.Presentation.Services
         public static string ExpenseBasisText(ExpenseBasis basis) =>
             basis == ExpenseBasis.PerPax ? "Per pax" : "Per room";
 
-        /// <summary>
-        /// Every part is optional. <paramref name="flightDate"/> is the actual flight day and falls
-        /// back to the package date — but only once something else about the flight is known, so a
-        /// booking with no flight details doesn't show a date it never recorded.
-        /// </summary>
-        public static string FormatFlight(string? flightNo, string? route, DateOnly? flightDate, DateOnly packageDate, TimeOnly? time)
-        {
-            if (string.IsNullOrWhiteSpace(flightNo) && route is null && flightDate is null && time is null)
-                return "—";
-
-            var when = $"{flightDate ?? packageDate:dd MMM}" + (time is { } t ? $" {t:HH\\:mm}" : "");
-            var flight = string.Join(" · ", new[] { flightNo?.Trim(), route }.Where(p => !string.IsNullOrEmpty(p)));
-            return flight.Length == 0 ? when : $"{flight} · {when}";
-        }
+        /// <summary>A flight written by <see cref="FlightLine"/>, or its date alone while nothing else is known.</summary>
+        public static string FormatFlight(string? line, DateOnly? flightDate) =>
+            line ?? (flightDate is { } date ? FlightLine.Date(date) : "—");
 
         public static string FormatRooms(IReadOnlyList<RoomTally> rooms) =>
             rooms.Count == 0 ? "—" : string.Join(" + ", rooms.Select(r => $"{r.Quantity} {RoomTypeText(r.Type)}"));
