@@ -515,6 +515,9 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<TimeOnly?>("LandingTime")
+                        .HasColumnType("time");
+
                     b.Property<string>("ToAirport")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -679,6 +682,9 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<TimeOnly?>("ArrivalTakeOffTime")
+                        .HasColumnType("time");
+
                     b.Property<TimeOnly?>("ArrivalTime")
                         .HasColumnType("time");
 
@@ -713,6 +719,9 @@ namespace Travel.Repository.Data.Migrations
                     b.Property<string>("DepartureFromAirport")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
+
+                    b.Property<TimeOnly?>("DepartureLandingTime")
+                        .HasColumnType("time");
 
                     b.Property<TimeOnly?>("DepartureTime")
                         .HasColumnType("time");
