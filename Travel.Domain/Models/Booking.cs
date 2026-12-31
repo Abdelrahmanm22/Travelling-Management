@@ -53,11 +53,17 @@ namespace Travel.Domain.Models
         public string? ArrivalFlightNo { get; set; }
         public string? ArrivalFromAirport { get; set; }
         public string? ArrivalToAirport { get; set; }
+        /// <summary>When the arrival flight lands.</summary>
         public TimeOnly? ArrivalTime { get; set; }
+        /// <summary>When the arrival flight took off, on that airport's clock.</summary>
+        public TimeOnly? ArrivalTakeOffTime { get; set; }
         public string? DepartureFlightNo { get; set; }
         public string? DepartureFromAirport { get; set; }
         public string? DepartureToAirport { get; set; }
+        /// <summary>When the departure flight takes off.</summary>
         public TimeOnly? DepartureTime { get; set; }
+        /// <summary>When the departure flight lands, on that airport's clock.</summary>
+        public TimeOnly? DepartureLandingTime { get; set; }
 
         /// <summary>
         /// When the guest actually flies in/out — display only, and deliberately NOT

@@ -21,7 +21,9 @@ namespace Travel.Domain.Models
         public string? FromAirport { get; set; }
         public string? ToAirport { get; set; }
         public DateOnly FlightDate { get; set; }
+        /// <summary>Take-off.</summary>
         public TimeOnly FlightTime { get; set; }
+        public TimeOnly? LandingTime { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
