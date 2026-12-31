@@ -103,13 +103,9 @@ namespace Travel.Presentation.Controllers
                 // A null flight date means "not recorded yet" — the package date stands in, exactly as
                 // the spec's filter does, so the date shown is always the date that matched.
                 booking.FlightArrivalDate ?? booking.ArrivalDate,
-                booking.ArrivalTime,
-                booking.ArrivalFlightNo,
-                FlightRoute.Format(booking.ArrivalFromAirport, booking.ArrivalToAirport),
+                FlightLine.Arrival(booking) ?? FlightLine.Date(booking.FlightArrivalDate ?? booking.ArrivalDate),
                 booking.FlightDepartureDate ?? booking.DepartureDate,
-                booking.DepartureTime,
-                booking.DepartureFlightNo,
-                FlightRoute.Format(booking.DepartureFromAirport, booking.DepartureToAirport)))
+                FlightLine.Departure(booking) ?? FlightLine.Date(booking.FlightDepartureDate ?? booking.DepartureDate)))
             .ToList();
 
         // ─── Revenue ────────────────────────────────────────────────────────

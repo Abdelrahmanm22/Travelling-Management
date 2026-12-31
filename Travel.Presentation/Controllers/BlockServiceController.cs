@@ -243,6 +243,7 @@ namespace Travel.Presentation.Controllers
                 ToAirport = FlightRoute.Normalize(input.ToAirport),
                 FlightDate = input.FlightDate!.Value,
                 FlightTime = input.FlightTime!.Value,
+                LandingTime = input.LandingTime,
                 CreatedByName = user?.FullName,
                 Bookings = input.BookingIds.Distinct().Select(id => new BlockFlightBooking { BookingId = id }).ToList(),
                 Files = await SaveFlightFilesAsync(accepted, user?.FullName),
@@ -293,6 +294,7 @@ namespace Travel.Presentation.Controllers
             flight.ToAirport = FlightRoute.Normalize(input.ToAirport);
             flight.FlightDate = input.FlightDate!.Value;
             flight.FlightTime = input.FlightTime!.Value;
+            flight.LandingTime = input.LandingTime;
             flight.UpdatedAt = DateTime.UtcNow;
             flight.UpdatedByName = user?.FullName;
 
@@ -371,7 +373,7 @@ namespace Travel.Presentation.Controllers
             if (from.Length > FlightRoute.MaxLength || to.Length > FlightRoute.MaxLength)
                 return $"From and To can be at most {FlightRoute.MaxLength} characters each.";
             if (input.FlightDate is null) return "Enter the flight date.";
-            if (input.FlightTime is null) return "Enter the flight time.";
+            if (input.FlightTime is null) return "Enter the time the flight departs.";
 
             if (input.BookingIds.Count == 0) return "Tick at least one booking on this flight.";
             var current = block.Bookings.Select(b => b.BookingId).ToHashSet();
