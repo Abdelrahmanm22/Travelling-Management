@@ -121,7 +121,11 @@
 
     <div class="contract-actionbar">
         <div class="small text-muted contract-actionbar-note" id="contract-actionbar-note">
-            @if (!Model.IsPriced && !locked)
+            @if (Model.IsUnfinished && !locked)
+            {
+                <span class="text-danger"><i class="bx bx-error-circle me-1"></i>Finish the booking to generate.</span>
+            }
+            else if (!Model.IsPriced && !locked)
             {
                 <span class="text-danger"><i class="bx bx-error-circle me-1"></i>Price the booking to generate.</span>
             }
