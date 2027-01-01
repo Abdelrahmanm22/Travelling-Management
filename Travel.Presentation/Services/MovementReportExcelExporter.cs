@@ -33,38 +33,58 @@ namespace Travel.Presentation.Services
             foreach (var day in model.Days)
             {
                 var header = ExcelFormat.WriteGroupHeader(sheet, row, 1, lastColumn,
-                    $"{day.Date.ToString("dddd dd MMM yyyy", CultureInfo.InvariantCulture)} — {day.Rows.Count} movement{(day.Rows.Count == 1 ? "" : "s")}",
+                    $"{day.Date.ToString("dddd dd MMM yyyy", CultureInfo.InvariantCulture)} — {day.Transfers.Count} movement{(day.Transfers.Count == 1 ? "" : "s")}",
                     ExcelFormat.HeaderFill);
                 header.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
                 row++;
 
-                foreach (var r in day.Rows)
+                foreach (var transfer in day.Transfers)
                 {
-                    var c = 1;
-                    sheet.Cell(row, c++).Value = day.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
-                    sheet.Cell(row, c++).Value = r.PickupTime;
-                    sheet.Cell(row, c++).Value = r.BookingCode;
-                    sheet.Cell(row, c++).Value = r.LeadGuest;
-                    sheet.Cell(row, c++).Value = r.Pax;
-                    sheet.Cell(row, c++).Value = r.Movement;
-                    if (model.ShowDestination) sheet.Cell(row, c++).Value = r.Destination;
-                    sheet.Cell(row, c++).Value = r.Hotel;
-                    sheet.Cell(row, c++).Value = r.Flight;
-                    sheet.Cell(row, c++).Value = r.Driver;
-                    var status = sheet.Cell(row, c);
-                    status.Value = r.Status;
-
-                    if (r.NeedsReview)
+                    var firstRow = row;
+                    var shared = new List<int>();
+                    foreach (var r in transfer)
                     {
-                        sheet.Range(row, 1, row, lastColumn).Style.Fill.BackgroundColor = ReviewFill;
-                        status.Style.Font.Bold = true;
-                    }
-                    else if (r.NoFlightRecorded)
-                    {
-                        status.Style.Fill.BackgroundColor = WarningFill;
+                        var c = 1;
+                        shared.Add(c);
+                        sheet.Cell(row, c++).Value = day.Date.ToString("dd-MMM-yyyy", CultureInfo.InvariantCulture);
+                        shared.Add(c);
+                        sheet.Cell(row, c++).Value = r.PickupTime;
+                        sheet.Cell(row, c++).Value = r.BookingCode;
+                        sheet.Cell(row, c++).Value = r.LeadGuest;
+                        sheet.Cell(row, c++).Value = r.Pax;
+                        shared.Add(c);
+                        sheet.Cell(row, c++).Value = transfer.Count > 1
+                            ? $"{r.Movement} (one transfer, {transfer.Sum(x => x.Pax)} pax)"
+                            : r.Movement;
+                        if (model.ShowDestination)
+                        {
+                            shared.Add(c);
+                            sheet.Cell(row, c++).Value = r.Destination;
+                        }
+                        sheet.Cell(row, c++).Value = r.Hotel;
+                        sheet.Cell(row, c++).Value = r.Flight;
+                        shared.Add(c);
+                        sheet.Cell(row, c++).Value = r.Driver;
+                        var status = sheet.Cell(row, c);
+                        status.Value = r.Status;
+
+                        if (r.NeedsReview)
+                        {
+                            sheet.Range(row, 1, row, lastColumn).Style.Fill.BackgroundColor = ReviewFill;
+                            status.Style.Font.Bold = true;
+                        }
+                        else if (r.NoFlightRecorded)
+                        {
+                            status.Style.Fill.BackgroundColor = WarningFill;
+                        }
+
+                        row++;
                     }
 
-                    row++;
+                    // One date, pickup, movement and driver cell across everyone on the transfer.
+                    if (transfer.Count > 1)
+                        foreach (var column in shared.Distinct())
+                            sheet.Range(firstRow, column, row - 1, column).Merge();
                 }
             }
 

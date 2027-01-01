@@ -37,15 +37,21 @@ namespace Travel.Presentation.Services
 
             var row = 4;
             ExcelFormat.WriteField(sheet, row++, "Status", ExcelFormat.BookingStatusText(booking.Status), LastColumn);
+            if (booking.IsUnfinished)
+                ExcelFormat.WriteField(sheet, row++, "Unfinished", "Still missing: " + string.Join(", ", booking.MissingDetails()), LastColumn);
             // The package start/end; the flight rows below carry the actual flight dates.
             ExcelFormat.WriteField(sheet, row++, "Arrival", booking.ArrivalDate.ToString("dd MMM yyyy"), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Departure", booking.DepartureDate.ToString("dd MMM yyyy"), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "PAX", PaxBreakdown(booking), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Rooms", ExcelFormat.FormatRooms(rooms), LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Email", booking.GuestEmail, LastColumn);
-            if (!string.IsNullOrWhiteSpace(booking.GuestSecondEmail))
-                ExcelFormat.WriteField(sheet, row++, "Second email", booking.GuestSecondEmail, LastColumn);
+            var number = 2;
+            foreach (var email in ContactList.Split(booking.GuestMoreEmails))
+                ExcelFormat.WriteField(sheet, row++, $"Email {number++}", email, LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Phone", booking.GuestPhone, LastColumn);
+            number = 2;
+            foreach (var phone in ContactList.Split(booking.GuestMorePhones))
+                ExcelFormat.WriteField(sheet, row++, $"Phone {number++}", phone, LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Nationality", booking.Nationality?.Name ?? "—", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Visa included", booking.VisaIncluded ? "Yes" : "No", LastColumn);
             ExcelFormat.WriteField(sheet, row++, "Arrival flight",
@@ -94,7 +100,7 @@ namespace Travel.Presentation.Services
             foreach (var guest in booking.Guests.OrderBy(g => g.SortOrder))
             {
                 sheet.Cell(row, 1).Value = n++;
-                sheet.Cell(row, 2).Value = guest.FullName;
+                sheet.Cell(row, 2).Value = guest.DisplayName;
                 sheet.Cell(row, 3).Value = ExcelFormat.GuestTypeText(guest.Type);
                 if (guest.Age is { } age) sheet.Cell(row, 4).Value = age;
                 if (guest.IsLeadGuest) sheet.Cell(row, 5).Value = "lead";
@@ -212,7 +218,7 @@ namespace Travel.Presentation.Services
                 // to the TOTAL. A tour saved before names were recorded says so rather than staying blank.
                 var who = sheet.Cell(row, 1);
                 who.Value = tour.HasNamedGuests
-                    ? string.Join(", ", tour.Guests.Select(g => g.Guest).OrderBy(g => g.SortOrder).Select(g => g.FullName))
+                    ? string.Join(", ", tour.Guests.Select(g => g.Guest).OrderBy(g => g.SortOrder).Select(g => g.DisplayName))
                     : "Names not recorded";
                 who.Style.Alignment.Indent = 2;
                 who.Style.Font.Italic = true;
@@ -266,7 +272,7 @@ namespace Travel.Presentation.Services
 
             foreach (var account in booking.PassengerAccounts())
             {
-                sheet.Cell(row, 1).Value = account.Guest.FullName;
+                sheet.Cell(row, 1).Value = account.Guest.DisplayName;
                 if (account.Due is { } due) WriteMoney(sheet.Cell(row, 2), due);
                 WriteMoney(sheet.Cell(row, 3), account.Paid);
                 if (account.Balance is { } balance) WriteMoney(sheet.Cell(row, 4), balance);
