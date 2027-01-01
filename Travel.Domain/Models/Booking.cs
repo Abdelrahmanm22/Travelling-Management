@@ -13,9 +13,12 @@ namespace Travel.Domain.Models
         public string Code { get; set; } = string.Empty;
 
         public string GuestEmail { get; set; } = string.Empty;
-        /// <summary>Optional extra contact address. The voucher is still addressed to <see cref="GuestEmail"/>.</summary>
-        public string? GuestSecondEmail { get; set; }
+        /// <summary>Any further contact addresses, one per line (see <see cref="ContactList"/>). The voucher is
+        /// still addressed to <see cref="GuestEmail"/>.</summary>
+        public string? GuestMoreEmails { get; set; }
         public string GuestPhone { get; set; } = string.Empty;
+        /// <summary>Any further numbers, one per line.</summary>
+        public string? GuestMorePhones { get; set; }
         /// <summary>
         /// Nullable: bookings taken before nationalities became a lookup carry no value, and the
         /// operator fills one in the next time the booking is edited (the form requires it).
@@ -46,6 +49,34 @@ namespace Travel.Domain.Models
         /// (the AutoMapper profile ignores this property on the ViewModel → entity map).
         /// </summary>
         public BookingStatus Status { get; set; } = BookingStatus.InProgress;
+
+        /// <summary>
+        /// Saved with "Save as unfinished" while details were still missing; cleared by the first save
+        /// that leaves nothing missing. While set, the booking has no voucher, no contract and can't be
+        /// marked completed. It still counts for hotels, transfers, payments and reports.
+        /// </summary>
+        public bool IsUnfinished { get; set; }
+
+        /// <summary>
+        /// What an unfinished booking is still waiting for. Needs Guests and Stays.Rates loaded,
+        /// like <see cref="GrandTotal"/>.
+        /// </summary>
+        public IReadOnlyList<string> MissingDetails()
+        {
+            var missing = new List<string>();
+            if (string.IsNullOrWhiteSpace(GuestEmail)) missing.Add("email");
+            if (string.IsNullOrWhiteSpace(GuestPhone)) missing.Add("phone");
+            if (NationalityId is null) missing.Add("nationality");
+
+            var unnamed = Guests.Count(g => string.IsNullOrWhiteSpace(g.FullName));
+            if (unnamed > 0) missing.Add(unnamed == 1 ? "1 guest name" : $"{unnamed} guest names");
+
+            var ageless = Guests.Count(g => g.Type != GuestType.Adult && g.Age is null);
+            if (ageless > 0) missing.Add(ageless == 1 ? "1 child or infant age" : $"{ageless} child or infant ages");
+
+            if (!IsPriced) missing.Add("price");
+            return missing;
+        }
 
         // All optional — flight details are often unknown when the booking is first taken.
         // The times are nullable rather than defaulted: a blank form field mapping onto a

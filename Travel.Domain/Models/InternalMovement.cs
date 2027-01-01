@@ -16,6 +16,12 @@ namespace Travel.Domain.Models
         public int BookingId { get; set; }
         public Booking Booking { get; set; } = null!;
 
+        /// <summary>
+        /// Bookings that ride together share one id: same day, type, driver and pickup time, each with its
+        /// own pax. Every count treats them as one transfer. Null for a booking on its own.
+        /// </summary>
+        public Guid? TransferId { get; set; }
+
         public int DestinationId { get; set; }
         public Destination Destination { get; set; } = null!;
 
