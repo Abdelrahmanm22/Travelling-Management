@@ -409,6 +409,26 @@
 
         function add(message, element) { pending.push({ message: message, element: element || null }); }
 
+        // "Save as unfinished" lets details that aren't known yet stay empty; anything typed is still
+        // checked. The server applies the same rule (BookingController.AllowBlankDetails).
+        function isUnfinishedSave(e) { return !!e.submitter && e.submitter.name === 'SaveAsUnfinished'; }
+        var BLANK_OK = /^(GuestEmail|GuestPhone|NationalityId|AdultPrice|ChildPrice|InfantPrice)$|^Guests\[\d+\]\.(FullName|Age)$/;
+        function blankAllowed(el) {
+            if (!el || !BLANK_OK.test(el.name || '') || String(el.value || '').trim()) return false;
+            var row = el.closest('.guest-row');
+            var lead = row && /FullName$/.test(el.name) && row.querySelector('.guest-lead:checked');
+            return !lead;
+        }
+        // jquery-validate has already written "… is required." beside the boxes being let through.
+        function clearMessage(el) {
+            el.classList.remove('input-validation-error', 'is-invalid');
+            var span = form.querySelector('[data-valmsg-for="' + el.name + '"]');
+            if (!span) return;
+            span.textContent = '';
+            span.classList.remove('field-validation-error');
+            span.classList.add('field-validation-valid');
+        }
+
         function visible(el) { return !!el && el.isConnected && el.type !== 'hidden' && el.getClientRects().length > 0; }
 
         // What an entry scrolls to: the field when it can be seen, else the nearest thing that can.
@@ -504,7 +524,10 @@
             var validator = $ && $(form).data('validator');
             if (validator) {
                 validator.settings.focusInvalid = false;
-                if (!$(form).valid()) validator.errorList.forEach(function (x) { add(x.message, x.element); });
+                if (!$(form).valid()) validator.errorList.forEach(function (x) {
+                    if (isUnfinishedSave(e) && blankAllowed(x.element)) clearMessage(x.element);
+                    else add(x.message, x.element);
+                });
             }
 
             if (!pending.length) return;
@@ -567,6 +590,7 @@
 
         return {
             add: add,
+            isUnfinishedSave: isUnfinishedSave,
             attachFinish: function () { if (form) form.addEventListener('submit', finish); },
             collectRendered: collectRendered
         };
@@ -1437,15 +1461,18 @@
 
         // Collected, not toasted one at a time: formErrors lists every problem and cancels the post.
         // The row numbers come from the panel ("Guests · Guest 3"), so the messages don't repeat them.
-        form.addEventListener('submit', function () {
+        form.addEventListener('submit', function (e) {
+            var unfinished = formErrors.isUnfinishedSave(e);
             var rows = guestRows();
             if (rows.length === 0) formErrors.add('Add at least one guest.', counts[0]);
 
             rows.forEach(function (row) {
                 var type = row.getAttribute('data-type');
                 var name = row.querySelector('.guest-name');
-                if (!name.value.trim()) formErrors.add('Enter the full name.', name);
-                if (type !== 'Adult') {
+                // The lead's name is what the booking is called, so it is needed even when unfinished.
+                var lead = row.querySelector('.guest-lead:checked');
+                if (!name.value.trim() && (!unfinished || lead)) formErrors.add('Enter the full name.', name);
+                if (type !== 'Adult' && !(unfinished && !row.querySelector('.guest-age').value.trim())) {
                     var spec = TYPES[type];
                     var ageInput = row.querySelector('.guest-age');
                     var age = parseInt(ageInput.value, 10);
@@ -1685,4 +1712,44 @@
         window.addEventListener('resize', update);
         update();
     })();
+
+    // ---- extra email and phone boxes -----------------------------------------------------------
+    [
+        { kind: 'email', field: 'Address', list: 'MoreEmails', label: 'Extra email ' },
+        { kind: 'phone', field: 'Number', list: 'MorePhones', label: 'Extra phone ' }
+    ].forEach(function (extra) {
+        var list = document.getElementById('more-' + extra.kind + 's');
+        var template = document.getElementById('more-' + extra.kind + '-template');
+        var addBtn = document.querySelector('.js-add-' + extra.kind);
+        if (!list || !template || !addBtn) return;
+        var rows = '.more-' + extra.kind;
+
+        // The model binder stops at the first gap, so the boxes are renumbered after every change.
+        function renumber() {
+            list.querySelectorAll(rows).forEach(function (row, i) {
+                var input = row.querySelector('input');
+                var name = extra.list + '[' + i + '].' + extra.field;
+                input.name = name;
+                input.id = extra.list + '_' + i + '__' + extra.field;
+                input.setAttribute('aria-label', extra.label + (i + 1));
+                var message = row.querySelector('[data-valmsg-replace]');
+                if (message) message.setAttribute('data-valmsg-for', name);
+            });
+        }
+
+        addBtn.addEventListener('click', function () {
+            var row = template.content.firstElementChild.cloneNode(true);
+            list.appendChild(row);
+            renumber();
+            row.querySelector('input').focus();
+        });
+
+        list.addEventListener('click', function (e) {
+            var remove = e.target.closest('.js-remove-' + extra.kind);
+            if (!remove) return;
+            remove.closest(rows).remove();
+            renumber();
+            addBtn.focus();
+        });
+    });
 })();

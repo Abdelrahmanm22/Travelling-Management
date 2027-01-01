@@ -24,7 +24,8 @@
         save: document.getElementById('mv-save'),
         del: document.getElementById('mv-delete'),
         template: document.getElementById('mv-booking-template'),
-        count: document.getElementById('mv-selected-count')
+        count: document.getElementById('mv-selected-count'),
+        total: document.getElementById('mv-total')
     };
 
     var ARRIVAL_LEGS = ['1', '3'];
@@ -43,6 +44,8 @@
         var n = selectedCards().length;
         if (els.count) els.count.textContent = n;
         document.querySelectorAll('.js-mv-add-selected, .js-mv-clear').forEach(function (b) { b.disabled = n === 0; });
+        var label = document.querySelector('.js-mv-add-selected .mv-add-label');
+        if (label) label.textContent = n > 1 ? 'One transfer for ' + n + ' bookings' : 'Movement for selected';
         document.querySelectorAll('.mv-card').forEach(function (card) {
             var cb = card.querySelector('.mv-select');
             card.classList.toggle('is-selected', !!(cb && cb.checked));
@@ -137,9 +140,9 @@
 
     function openCreate(cards, typeId, typeName, leg, trigger) {
         state = { mode: 'create', id: null, typeId: typeId || '', leg: leg || '', cards: cards.map(cardData), timePrefilled: false, trigger: trigger, saving: false };
-        els.title.textContent = cards.length > 1 ? 'New movement for ' + cards.length + ' bookings' : 'New movement';
+        els.title.textContent = cards.length > 1 ? 'One transfer for ' + cards.length + ' bookings' : 'New movement';
         showType(typeId, typeName);
-        renderBookings(null);
+        renderBookings();
         els.time.value = '';
         els.driver.value = '';
         els.del.classList.add('d-none');
@@ -149,16 +152,20 @@
 
     function openEdit(chip) {
         var card = chip.closest('.mv-card');
+        var cards = [cardData(card)];
+        cards[0].movementPax = parseInt(chip.dataset.pax, 10);
+        if (chip.dataset.shared) cards = sharedCards(JSON.parse(chip.dataset.shared));
         state = {
             mode: 'edit', id: chip.dataset.id, typeId: chip.dataset.typeId, leg: chip.dataset.leg || '',
-            cards: [cardData(card)], timePrefilled: false, trigger: chip, saving: false
+            cards: cards, shared: cards.length > 1, removed: [], timePrefilled: false, trigger: chip, saving: false
         };
-        els.title.textContent = 'Edit movement';
+        els.title.textContent = state.shared ? 'Edit transfer for ' + cards.length + ' bookings' : 'Edit movement';
+        els.del.innerHTML = '<i class="bx bx-trash me-1"></i>' + (state.shared ? 'Delete transfer' : 'Delete');
         // Edit can change the type; an inactive type isn't in the select, so add it back for this row.
         ensureTypeOption(chip.dataset.typeId, chip.dataset.typeName, chip.dataset.leg);
         showType('', '');
         els.typeSelect.value = chip.dataset.typeId;
-        renderBookings(parseInt(chip.dataset.pax, 10));
+        renderBookings();
         els.time.value = chip.dataset.time || '';
         ensureDriverOption(chip.dataset.driverId);
         els.driver.value = chip.dataset.driverId;
@@ -166,6 +173,36 @@
         refreshFlights();
         show();
     }
+
+    // Everyone on a shared transfer, with their flights when their card is on this board.
+    function sharedCards(people) {
+        return people.map(function (p) {
+            var node = document.querySelector('.mv-card[data-booking-id="' + p.id + '"]');
+            var flights = node ? cardData(node).flights : {};
+            return { id: p.id, code: p.code, lead: p.lead, pax: p.bookingPax, flights: flights, movementPax: p.pax };
+        });
+    }
+
+    function syncTotal() {
+        var rows = els.bookings.querySelectorAll('.mv-modal-pax input');
+        var total = 0;
+        rows.forEach(function (input) { total += parseInt(input.value, 10) || 0; });
+        els.total.textContent = total + ' pax in total, one transfer';
+        els.total.classList.toggle('d-none', rows.length < 2);
+    }
+
+    els.bookings.addEventListener('input', syncTotal);
+
+    // Taking a booking off a shared transfer; it is saved with the rest.
+    els.bookings.addEventListener('click', function (e) {
+        var remove = e.target.closest('.mv-modal-remove');
+        if (!remove) return;
+        var id = parseInt(remove.closest('.mv-modal-booking').dataset.bookingId, 10);
+        state.removed.push(id);
+        state.cards = state.cards.filter(function (c) { return c.id !== id; });
+        els.title.textContent = state.cards.length > 1 ? 'Edit transfer for ' + state.cards.length + ' bookings' : 'Edit movement';
+        renderBookings();
+    });
 
     function show() {
         hideErrors();
@@ -199,7 +236,13 @@
         els.driver.appendChild(opt);
     }
 
-    function renderBookings(editPax) {
+    function renderBookings() {
+        // Keep what has been typed when a row is taken off.
+        var typed = {};
+        els.bookings.querySelectorAll('.mv-modal-booking').forEach(function (node) {
+            typed[node.dataset.bookingId] = node.querySelector('.mv-modal-pax input').value;
+        });
+        if (!state.removed || !state.removed.length) typed = {};
         els.bookings.innerHTML = '';
         state.cards.forEach(function (b) {
             var node = els.template.content.firstElementChild.cloneNode(true);
@@ -208,10 +251,14 @@
             node.querySelector('.mv-modal-lead').textContent = b.lead;
             var pax = node.querySelector('.mv-modal-pax input');
             pax.max = b.pax;
-            pax.value = editPax || b.pax;
+            pax.value = typed[b.id] || b.movementPax || b.pax;
             pax.setAttribute('aria-label', 'Pax for ' + b.code);
+            var remove = node.querySelector('.mv-modal-remove');
+            remove.classList.toggle('d-none', !(state.mode === 'edit' && state.shared && state.cards.length > 1));
+            remove.setAttribute('aria-label', 'Take ' + b.code + ' off this transfer');
             els.bookings.appendChild(node);
         });
+        syncTotal();
         refreshFlights();
     }
 
@@ -323,7 +370,8 @@
             movementTypeId: parseInt(currentTypeId(), 10) || 0,
             driverId: parseInt(els.driver.value, 10) || 0,
             pickupTime: els.time.value,
-            bookings: bookings
+            bookings: bookings,
+            removedBookingIds: state.removed || []
         };
 
         // A first pass to save a round trip; the server checks all of this again.
@@ -378,9 +426,12 @@
     });
 
     function confirmDelete(id) {
+        // From the popup a shared transfer goes as a whole; the review list takes out one booking.
+        var whole = !!(state.shared && state.id === id && modalEl.classList.contains('show'));
         Swal.fire({
-            title: 'Delete movement?',
-            text: 'It will be removed from the board and the drivers’ sheet.',
+            title: whole ? 'Delete transfer?' : 'Delete movement?',
+            text: whole ? 'It will be removed for all the bookings on it, from the board and the drivers’ sheet.'
+                : 'It will be removed from the board and the drivers’ sheet.',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#f46a6a',
@@ -388,7 +439,7 @@
             confirmButtonText: 'Yes, delete it'
         }).then(function (result) {
             if (!result.isConfirmed) return;
-            $.post(cfg.deleteUrl, { id: id, __RequestVerificationToken: cfg.token })
+            $.post(cfg.deleteUrl, { id: id, wholeTransfer: whole, __RequestVerificationToken: cfg.token })
                 .done(function (res) {
                     if (res.success) {
                         modal.hide();
