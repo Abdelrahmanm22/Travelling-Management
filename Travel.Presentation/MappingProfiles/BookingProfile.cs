@@ -10,6 +10,10 @@ namespace Travel.Presentation.MappingProfiles
         public BookingProfile()
         {
             CreateMap<Booking, BookingViewModel>()
+                .ForMember(d => d.MoreEmails, o => o.MapFrom(s =>
+                    ContactList.Split(s.GuestMoreEmails).Select(a => new EmailInput { Address = a }).ToList()))
+                .ForMember(d => d.MorePhones, o => o.MapFrom(s =>
+                    ContactList.Split(s.GuestMorePhones).Select(n => new PhoneInput { Number = n }).ToList()))
                 .ForMember(d => d.Stays, o => o.MapFrom(s => s.Stays.OrderBy(x => x.SortOrder)))
                 .ForMember(d => d.Guests, o => o.MapFrom(s => s.Guests.OrderBy(x => x.SortOrder)))
                 .ForMember(d => d.Rooms, o => o.MapFrom(s => s.Rooms.OrderBy(x => x.SortOrder)))
@@ -57,6 +61,8 @@ namespace Travel.Presentation.MappingProfiles
             // that permission, so a POST from someone who can edit a booking but not price it leaves the
             // stored figures alone instead of nulling them.
             CreateMap<BookingViewModel, Booking>()
+                .ForMember(d => d.GuestMoreEmails, o => o.MapFrom(s => ContactList.Join(s.MoreEmails.Select(e => e.Address))))
+                .ForMember(d => d.GuestMorePhones, o => o.MapFrom(s => ContactList.Join(s.MorePhones.Select(p => p.Number))))
                 // Codes upper-cased and blanks stored as null.
                 .ForMember(d => d.ArrivalFromAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.ArrivalFromAirport)))
                 .ForMember(d => d.ArrivalToAirport, o => o.MapFrom(s => FlightRoute.Normalize(s.ArrivalToAirport)))
