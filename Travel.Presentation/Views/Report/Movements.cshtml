@@ -1,7 +1,7 @@
 @model Travel.Presentation.ViewModels.MovementReportViewModel
 @{
     ViewData["Title"] = "Movements Report";
-    var columns = Model.ShowDestination ? 11 : 10;
+    var columns = Model.ShowDestination ? 10 : 9;
     var invariant = System.Globalization.CultureInfo.InvariantCulture;
 }
 
@@ -130,8 +130,7 @@
                                         <th>Destination</th>
                                     }
                                     <th>Hotel</th>
-                                    <th>Flight no</th>
-                                    <th>Flight time</th>
+                                    <th>Flight</th>
                                     <th>Driver</th>
                                     <th>Status</th>
                                 </tr>
@@ -142,35 +141,56 @@
                                     <tr class="mv-report-day">
                                         <td colspan="@columns">
                                             <i class="bx bx-calendar me-1"></i>@day.Date.ToString("dddd dd MMM yyyy", invariant)
-                                            <span class="text-muted fw-normal">· @day.Rows.Count movement@(day.Rows.Count == 1 ? "" : "s")</span>
+                                            <span class="text-muted fw-normal">· @day.Transfers.Count movement@(day.Transfers.Count == 1 ? "" : "s")</span>
                                         </td>
                                     </tr>
-                                    @foreach (var r in day.Rows)
+                                    @foreach (var transfer in day.Transfers)
                                     {
-                                        <tr class="@(r.NeedsReview ? "mv-report-review" : null)">
-                                            <td class="text-nowrap fw-bold">@r.PickupTime</td>
-                                            <td class="text-nowrap"><span class="badge bg-primary-subtle text-primary font-monospace">@r.BookingCode</span></td>
-                                            <td>@r.LeadGuest</td>
-                                            <td class="text-center">@r.Pax</td>
-                                            <td>@r.Movement</td>
-                                            @if (Model.ShowDestination)
-                                            {
-                                                <td>@r.Destination</td>
-                                            }
-                                            <td>@r.Hotel</td>
-                                            <td class="text-nowrap">@r.Flight</td>
-                                            <td>@r.Driver</td>
-                                            <td>
-                                                @if (r.NeedsReview)
+                                        @* One pickup, movement and driver for everyone on the transfer; each booking keeps its own line. *@
+                                        for (var i = 0; i < transfer.Count; i++)
+                                        {
+                                            var r = transfer[i];
+                                            var first = i == 0;
+                                            <tr class="@(r.NeedsReview ? "mv-report-review" : null)">
+                                                @if (first)
                                                 {
-                                                    <span class="text-danger fw-bold"><i class="bx bx-error-circle"></i> @r.Status</span>
+                                                    <td class="text-nowrap fw-bold" rowspan="@transfer.Count">@r.PickupTime</td>
                                                 }
-                                                else if (r.NoFlightRecorded)
+                                                <td class="text-nowrap"><span class="badge bg-primary-subtle text-primary font-monospace">@r.BookingCode</span></td>
+                                                <td>@r.LeadGuest</td>
+                                                <td class="text-center">@r.Pax</td>
+                                                @if (first)
                                                 {
-                                                    <span class="text-warning"><i class="bx bx-error"></i> @r.Status</span>
+                                                    <td rowspan="@transfer.Count">
+                                                        @r.Movement
+                                                        @if (transfer.Count > 1)
+                                                        {
+                                                            <span class="d-block small fw-semibold"><i class="bx bx-group"></i> One transfer · @transfer.Sum(x => x.Pax) pax</span>
+                                                        }
+                                                    </td>
+                                                    @if (Model.ShowDestination)
+                                                    {
+                                                        <td rowspan="@transfer.Count">@r.Destination</td>
+                                                    }
                                                 }
-                                            </td>
-                                        </tr>
+                                                <td>@r.Hotel</td>
+                                                <td>@r.Flight</td>
+                                                @if (first)
+                                                {
+                                                    <td rowspan="@transfer.Count">@r.Driver</td>
+                                                }
+                                                <td>
+                                                    @if (r.NeedsReview)
+                                                    {
+                                                        <span class="text-danger fw-bold"><i class="bx bx-error-circle"></i> @r.Status</span>
+                                                    }
+                                                    else if (r.NoFlightRecorded)
+                                                    {
+                                                        <span class="text-warning"><i class="bx bx-error"></i> @r.Status</span>
+                                                    }
+                                                </td>
+                                            </tr>
+                                        }
                                     }
                                 }
                             </tbody>
