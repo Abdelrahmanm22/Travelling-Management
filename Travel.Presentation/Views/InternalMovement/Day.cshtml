@@ -104,7 +104,7 @@
                             }
                         </div>
                         <p class="text-muted small mt-2 mb-0 d-none d-lg-block">
-                            Drag a type onto a booking. Tick several bookings first to assign them all at once.
+                            Drag a type onto a booking. Tick several bookings first and they share one transfer.
                         </p>
                     }
                     @if (Model.Drivers.Count == 0)
@@ -127,7 +127,7 @@
             <div class="mv-toolbar mb-3">
                 <span class="text-muted small"><span id="mv-selected-count">0</span> selected</span>
                 <button type="button" class="btn btn-sm btn-primary js-mv-add-selected" disabled>
-                    <i class="bx bx-plus me-1"></i>Movement for selected
+                    <i class="bx bx-plus me-1"></i><span class="mv-add-label">Movement for selected</span>
                 </button>
                 <button type="button" class="btn btn-sm btn-light js-mv-clear" disabled>Clear</button>
             </div>
@@ -146,7 +146,7 @@
                     <div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-2">
                         @foreach (var card in group.Cards)
                         {
-                            <partial name="_BoardCard" model="new BoardCardViewModel(card, Model.CanManage, Model.CanOpenBooking, board.Date)" />
+                            <partial name="_BoardCard" model="new BoardCardViewModel(card, Model.CanManage, Model.CanOpenBooking, board.Date, board.Shared)" />
                         }
                     </div>
                 }
@@ -161,7 +161,7 @@
                 <div class="row row-cols-1 row-cols-md-2 row-cols-xxl-3 g-2">
                     @foreach (var card in board.Elsewhere)
                     {
-                        <partial name="_BoardCard" model="new BoardCardViewModel(card, Model.CanManage, Model.CanOpenBooking, board.Date)" />
+                        <partial name="_BoardCard" model="new BoardCardViewModel(card, Model.CanManage, Model.CanOpenBooking, board.Date, board.Shared)" />
                     }
                 </div>
             </div>

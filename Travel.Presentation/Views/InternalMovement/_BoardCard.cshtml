@@ -85,6 +85,21 @@
                     {
                         var chipClass = "mv-chip" + (m.NeedsReview ? " mv-chip-review" : m.NoFlightRecorded ? " mv-chip-warning" : "");
                         var text = $"{m.MovementTypeName} · {MovementText.Time(m.PickupTime)} · {m.DriverName} · {m.Pax} pax";
+                        var shared = Model.Shared.GetValueOrDefault(m.TransferKey);
+                        var sharedText = shared is null
+                            ? null
+                            : $"One transfer with {string.Join(", ", shared.Where(l => l.Id != m.Id).Select(l => l.BookingCode))} · {shared.Sum(l => l.Pax)} pax in total";
+                        // Everyone on the transfer, for the popup: an edit changes all of them.
+                        var sharedJson = shared is null
+                            ? null
+                            : JsonSerializer.Serialize(shared.Select(l => new
+                            {
+                                id = l.BookingId,
+                                code = l.BookingCode,
+                                lead = l.LeadGuestName,
+                                bookingPax = l.BookingPax,
+                                pax = l.Pax,
+                            }));
                         @* Editable only while the booking is still here: an Elsewhere booking's movement is
                            fixed by deleting it from the Needs review list. *@
                         if (manage)
@@ -92,9 +107,13 @@
                             <button type="button" class="@chipClass js-mv-edit"
                                     data-id="@m.Id" data-type-id="@m.MovementTypeId" data-type-name="@m.MovementTypeName"
                                     data-leg="@((int?)m.FlightLeg)" data-driver-id="@m.DriverId"
-                                    data-time="@MovementText.Time(m.PickupTime)" data-pax="@m.Pax"
-                                    aria-label="Edit movement: @text">
+                                    data-time="@MovementText.Time(m.PickupTime)" data-pax="@m.Pax" data-shared="@sharedJson"
+                                    aria-label="Edit movement: @text @sharedText">
                                 <span class="mv-chip-text">@text</span>
+                                @if (sharedText is not null)
+                                {
+                                    <span class="mv-chip-note mv-chip-shared"><i class="bx bx-group"></i> @sharedText</span>
+                                }
                                 @if (m.ReviewReason is { } reason)
                                 {
                                     <span class="mv-chip-note"><i class="bx bx-error-circle"></i> Needs review: @reason</span>
@@ -109,6 +128,10 @@
                         {
                             <div class="@chipClass">
                                 <span class="mv-chip-text">@text</span>
+                                @if (sharedText is not null)
+                                {
+                                    <span class="mv-chip-note mv-chip-shared"><i class="bx bx-group"></i> @sharedText</span>
+                                }
                                 @if (m.ReviewReason is { } reason)
                                 {
                                     <span class="mv-chip-note"><i class="bx bx-error-circle"></i> Needs review: @reason</span>

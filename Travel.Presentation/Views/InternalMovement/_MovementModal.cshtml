@@ -27,6 +27,7 @@
                 <div class="mb-3">
                     <label class="form-label mb-1">Bookings</label>
                     <div id="mv-bookings" class="d-flex flex-column gap-2"></div>
+                    <div class="small fw-semibold mt-2 d-none" id="mv-total"></div>
                 </div>
 
                 <div class="row g-2">
@@ -66,9 +67,14 @@
                 <span class="fw-bold mv-modal-lead"></span>
                 <div class="small mv-modal-flight"></div>
             </div>
-            <div class="input-group input-group-sm mv-modal-pax">
-                <span class="input-group-text">Pax</span>
-                <input type="number" class="form-control" min="1" step="1" />
+            <div class="d-flex align-items-center gap-1">
+                <div class="input-group input-group-sm mv-modal-pax">
+                    <span class="input-group-text">Pax</span>
+                    <input type="number" class="form-control" min="1" step="1" />
+                </div>
+                <button type="button" class="btn btn-sm btn-light mv-modal-remove d-none" title="Take off this transfer">
+                    <i class="bx bx-x"></i>
+                </button>
             </div>
         </div>
     </div>
