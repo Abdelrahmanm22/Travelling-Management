@@ -751,14 +751,16 @@ namespace Travel.Repository.Data.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("nvarchar(150)");
 
+                    b.Property<string>("GuestMoreEmails")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("GuestMorePhones")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("GuestPhone")
                         .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
-
-                    b.Property<string>("GuestSecondEmail")
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
 
                     b.Property<decimal?>("InfantPrice")
                         .HasColumnType("decimal(18,2)");
@@ -770,6 +772,9 @@ namespace Travel.Repository.Data.Migrations
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsPrivate")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsUnfinished")
                         .HasColumnType("bit");
 
                     b.Property<int?>("NationalityId")
@@ -1519,6 +1524,9 @@ namespace Travel.Repository.Data.Migrations
 
                     b.Property<TimeOnly>("PickupTime")
                         .HasColumnType("time");
+
+                    b.Property<Guid?>("TransferId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
