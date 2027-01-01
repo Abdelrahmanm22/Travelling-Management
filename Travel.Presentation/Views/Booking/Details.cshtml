@@ -88,7 +88,7 @@
                         @if (Model.CanUseVoucher)
                         {
                             <button type="button" class="btn btn-outline-primary btn-sm js-open-voucher"
-                                    disabled="@(booking.Status == BookingStatus.Cancelled)">
+                                    disabled="@(booking.Status == BookingStatus.Cancelled || booking.IsUnfinished)">
                                 <i class="bx bxs-file-pdf me-1"></i>Voucher
                             </button>
                         }
@@ -124,6 +124,10 @@
                                 @if (booking.Status == BookingStatus.Cancelled)
                                 {
                                     <span>A cancelled booking has no voucher.</span>
+                                }
+                                else if (booking.IsUnfinished)
+                                {
+                                    <span>No voucher while the booking is unfinished.</span>
                                 }
                                 else if (Model.LastVoucherSent is { } sent)
                                 {
@@ -167,14 +171,25 @@
                     </div>
                 }
 
+                @* Printed too, so a printout is never taken for a complete booking. *@
+                @if (booking.IsUnfinished)
+                {
+                    <div class="alert alert-warning unfinished-note" role="alert">
+                        <i class="bx bx-time-five me-1"></i>
+                        <strong>Unfinished booking.</strong> Still missing: @string.Join(", ", booking.MissingDetails()).
+                        <span class="d-block small d-print-none">No voucher or contract, and it can't be marked completed, until these are filled in.</span>
+                    </div>
+                }
+
                 <div class="row mb-4">
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Arrival</h6><p class="mb-0 fw-semibold">@booking.ArrivalDate.ToString("dd MMM yyyy")</p></div>
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Departure</h6><p class="mb-0 fw-semibold">@booking.DepartureDate.ToString("dd MMM yyyy")</p></div>
-                    <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Email / Phone</h6><p class="mb-0">@booking.GuestEmail<br />@if (!string.IsNullOrWhiteSpace(booking.GuestSecondEmail)) {<span class="d-block">@booking.GuestSecondEmail</span>}@booking.GuestPhone</p></div>
+                    <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Email / Phone</h6><p class="mb-0"><span class="d-block text-break">@(booking.GuestEmail.Length > 0 ? booking.GuestEmail : "—")</span>@foreach (var email in ContactList.Split(booking.GuestMoreEmails)) {<span class="d-block text-break">@email</span>}<span class="d-block">@(booking.GuestPhone.Length > 0 ? booking.GuestPhone : "—")</span>@foreach (var phone in ContactList.Split(booking.GuestMorePhones)) {<span class="d-block">@phone</span>}</p></div>
                     <div class="col-md-3"><h6 class="text-muted text-uppercase font-size-12">Nationality</h6><p class="mb-0">@(booking.Nationality?.Name ?? "—")</p></div>
                 </div>
 
-                <div class="row mb-4">
+                @* On paper every flight is listed together in the box below, so this pair is screen-only. *@
+                <div class="row mb-4 d-print-none">
                     <div class="col-md-6">
                         <h6 class="text-muted text-uppercase font-size-12"><i class="bx bxs-plane-land me-1"></i>Arrival flight</h6>
                         <p class="mb-0 fw-semibold">@(FlightLine.Arrival(booking) ?? "No flight details yet")</p>
@@ -185,6 +200,40 @@
                         <p class="mb-0 fw-semibold">@(FlightLine.Departure(booking) ?? "No flight details yet")</p>
                         <p class="mb-0 text-muted">Package: @booking.DepartureDate.ToString("dd MMM yyyy")</p>
                     </div>
+                </div>
+
+                <div class="print-flights d-none d-print-block mb-4">
+                    <h5 class="mb-2">Flights</h5>
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <tbody>
+                            <tr>
+                                <th style="width:170px">Arrival</th>
+                                <td>@(FlightLine.Arrival(booking) ?? $"No flight details yet (package date {booking.ArrivalDate:dd MMM yyyy})")</td>
+                            </tr>
+                            @foreach (var leg in domesticLegs)
+                            {
+                                var where = leg.Stay.Destination?.Name?.Trim() ?? "—";
+                                if (leg.Flights.Count == 0)
+                                {
+                                    <tr>
+                                        <th>Domestic to @where</th>
+                                        <td>Not recorded yet</td>
+                                    </tr>
+                                }
+                                foreach (var flight in leg.Flights)
+                                {
+                                    <tr>
+                                        <th>Domestic to @where</th>
+                                        <td>@flight.Text</td>
+                                    </tr>
+                                }
+                            }
+                            <tr>
+                                <th>Departure</th>
+                                <td>@(FlightLine.Departure(booking) ?? $"No flight details yet (package date {booking.DepartureDate:dd MMM yyyy})")</td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div class="row mb-4">
@@ -202,7 +251,7 @@
                                         <tr>
                                             <td>@g</td>
                                             <td>
-                                                @guest.FullName
+                                                @guest.DisplayName
                                                 @if (guest.IsLeadGuest)
                                                 {
                                                     <span class="badge bg-success-subtle text-success ms-1">lead</span>
@@ -320,7 +369,7 @@
                                                 <div class="small text-muted">
                                                     @if (tour.HasNamedGuests)
                                                     {
-                                                        <i class="bx bx-user"></i> @string.Join(", ", tour.Guests.Select(g => g.Guest).OrderBy(g => g.SortOrder).Select(g => g.FullName))
+                                                        <i class="bx bx-user"></i> @string.Join(", ", tour.Guests.Select(g => g.Guest).OrderBy(g => g.SortOrder).Select(g => g.DisplayName))
                                                     }
                                                     else
                                                     {
@@ -455,8 +504,8 @@
                 {
                     @* Owned by the arrival group, not by this booking — read-only here, managed on the
                        block page. One line per stay reached by a domestic flight. *@
-                    <h5 class="mt-4 mb-3"><i class="bx bxs-plane-alt me-1"></i>Domestic flights</h5>
-                    <div class="row">
+                    <h5 class="mt-4 mb-3 d-print-none"><i class="bx bxs-plane-alt me-1"></i>Domestic flights</h5>
+                    <div class="row d-print-none">
                         @foreach (var leg in domesticLegs)
                         {
                             <div class="col-12 mb-3">
@@ -492,14 +541,16 @@
 
                 @if (!string.IsNullOrEmpty(booking.Notes))
                 {
-                    <h6 class="text-muted text-uppercase font-size-12 mt-3">Notes</h6>
-                    <p class="mb-0">@booking.Notes</p>
+                    <div class="d-print-none">
+                        <h6 class="text-muted text-uppercase font-size-12 mt-3">Notes</h6>
+                        <p class="mb-0">@booking.Notes</p>
+                    </div>
                 }
 
                 @if (hasListedAttachments)
                 {
-                    <h5 class="mt-4 mb-3">Attachments</h5>
-                    <div class="row">
+                    <h5 class="mt-4 mb-3 d-print-none">Attachments</h5>
+                    <div class="row d-print-none">
                         @foreach (var group in attachmentGroups)
                         {
                             var files = booking.Attachments.Where(a => a.Category == group.Category).ToList();
@@ -548,13 +599,22 @@
                     <hr class="my-4 d-print-none" />
                     <partial name="_BookingAuditTrail" model="Model" />
                 }
+
+                @* Last on the printed sheet; on screen the notes stay under the schedule. *@
+                @if (!string.IsNullOrEmpty(booking.Notes))
+                {
+                    <div class="print-notes d-none d-print-block mt-4">
+                        <h5 class="mb-2">Notes</h5>
+                        <p class="mb-0" style="white-space:pre-line">@booking.Notes</p>
+                    </div>
+                }
             </div>
         </div>
     </div>
 </div>
 
 @* Outside the card and every form: Enter in a modal input must not submit anything else. *@
-@if (Model.CanUseVoucher && booking.Status != BookingStatus.Cancelled)
+@if (Model.CanUseVoucher && booking.Status != BookingStatus.Cancelled && !booking.IsUnfinished)
 {
     <partial name="_BookingVoucherModal" model="booking" />
 }
@@ -563,7 +623,7 @@
 @Html.AntiForgeryToken()
 
 @section Scripts {
-    @if (Model.CanUseVoucher && booking.Status != BookingStatus.Cancelled)
+    @if (Model.CanUseVoucher && booking.Status != BookingStatus.Cancelled && !booking.IsUnfinished)
     {
         <script src="~/back/assets/js/booking-voucher.js" asp-append-version="true"></script>
     }

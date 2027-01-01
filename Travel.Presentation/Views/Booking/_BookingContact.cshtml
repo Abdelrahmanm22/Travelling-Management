@@ -14,19 +14,64 @@
         </div>
 
         <div class="mb-3">
-            <label asp-for="GuestSecondEmail" class="form-label"></label>
-            <span class="text-muted">(optional)</span>
-            <input asp-for="GuestSecondEmail" type="email" class="form-control" />
-            <span asp-validation-for="GuestSecondEmail" class="text-danger"></span>
+            <div id="more-emails">
+                @for (var i = 0; i < Model.MoreEmails.Count; i++)
+                {
+                    <div class="more-email mb-2">
+                        <div class="input-group">
+                            <input asp-for="MoreEmails[i].Address" type="email" class="form-control" aria-label="Extra email @(i + 1)" />
+                            <button type="button" class="btn btn-light js-remove-email" aria-label="Remove this email"><i class="bx bx-x"></i></button>
+                        </div>
+                        <span asp-validation-for="MoreEmails[i].Address" class="text-danger"></span>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn btn-sm btn-soft-primary js-add-email">
+                <i class="bx bx-plus me-1"></i>Add email
+            </button>
+            <template id="more-email-template">
+                <div class="more-email mb-2">
+                    <div class="input-group">
+                        <input type="email" class="form-control" maxlength="150" placeholder="name@example.com" />
+                        <button type="button" class="btn btn-light js-remove-email" aria-label="Remove this email"><i class="bx bx-x"></i></button>
+                    </div>
+                    <span class="text-danger field-validation-valid" data-valmsg-replace="true"></span>
+                </div>
+            </template>
         </div>
 
         <div class="row">
-            <div class="col-sm-6 col-lg-12 mb-3">
+            <div class="col-sm-6 col-md-12 mb-3">
                 <label asp-for="GuestPhone" class="form-label"></label>
                 <input asp-for="GuestPhone" class="form-control" />
                 <span asp-validation-for="GuestPhone" class="text-danger"></span>
+
+                <div id="more-phones" class="mt-2">
+                    @for (var i = 0; i < Model.MorePhones.Count; i++)
+                    {
+                        <div class="more-phone mb-2">
+                            <div class="input-group">
+                                <input asp-for="MorePhones[i].Number" type="tel" class="form-control" aria-label="Extra phone @(i + 1)" />
+                                <button type="button" class="btn btn-light js-remove-phone" aria-label="Remove this phone"><i class="bx bx-x"></i></button>
+                            </div>
+                            <span asp-validation-for="MorePhones[i].Number" class="text-danger"></span>
+                        </div>
+                    }
+                </div>
+                <button type="button" class="btn btn-sm btn-soft-primary js-add-phone mt-2">
+                    <i class="bx bx-plus me-1"></i>Add phone
+                </button>
+                <template id="more-phone-template">
+                    <div class="more-phone mb-2">
+                        <div class="input-group">
+                            <input type="tel" class="form-control" maxlength="30" />
+                            <button type="button" class="btn btn-light js-remove-phone" aria-label="Remove this phone"><i class="bx bx-x"></i></button>
+                        </div>
+                        <span class="text-danger field-validation-valid" data-valmsg-replace="true"></span>
+                    </div>
+                </template>
             </div>
-            <div class="col-sm-6 col-lg-12 mb-0">
+            <div class="col-sm-6 col-md-12 mb-0">
                 <label asp-for="NationalityId" class="form-label"></label>
                 <select asp-for="NationalityId" asp-items="Model.NationalityOptions" class="form-select">
                     <option value="">— Select nationality —</option>

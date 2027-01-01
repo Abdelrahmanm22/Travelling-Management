@@ -26,27 +26,27 @@
             <h4 class="card-title mb-4">Booking &amp; package</h4>
 
             <div class="row">
-                <div class="col-md-6 col-lg-4 mb-3">
+                <div class="col-md-6 col-xl-4 mb-3">
                     <label asp-for="PackageId" class="form-label"></label>
                     <select asp-for="PackageId" asp-items="Model.PackageOptions" class="form-select">
                         <option value="">— Select package —</option>
                     </select>
                     <span asp-validation-for="PackageId" class="text-danger"></span>
                 </div>
-                <div class="col-md-6 col-lg-2 mb-3">
+                <div class="col-md-6 col-xl-2 mb-3">
                     <label asp-for="Category" class="form-label"></label>
                     <select asp-for="Category" asp-items="Html.GetEnumSelectList<PackageCategory>()" class="form-select">
                         <option value="">— Select —</option>
                     </select>
                     <span asp-validation-for="Category" class="text-danger"></span>
                 </div>
-                <div class="col-md-6 col-lg-3 mb-3">
+                <div class="col-md-6 col-xl-3 mb-3">
                     <label asp-for="ArrivalDate" class="form-label"></label>
                     <input asp-for="ArrivalDate" type="date" class="form-control" id="arrivalDate" />
                     <small class="text-muted d-block">Actual package start date.</small>
                     <span asp-validation-for="ArrivalDate" class="text-danger"></span>
                 </div>
-                <div class="col-md-6 col-lg-3 mb-3">
+                <div class="col-md-6 col-xl-3 mb-3">
                     <label asp-for="DepartureDate" class="form-label"></label>
                     <input asp-for="DepartureDate" type="date" class="form-control" id="departureDate" />
                     <small class="text-muted d-block">Actual package end date.</small>
@@ -91,7 +91,7 @@
     </div>
 
     <div class="row">
-        <div class="col-lg-8">
+        <div class="col-xl-8">
             <div class="card booking-section" id="section-guests" data-section="Guests">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -112,13 +112,18 @@
             </div>
         </div>
 
-        <div class="col-lg-4">
-            <partial name="_BookingContact" model="Model" />
-
-            <div class="card" data-section="Rooms">
-                <div class="card-body">
-                    <h4 class="card-title mb-4"><i class="bx bx-bed me-1"></i> Rooms</h4>
-                    <partial name="_BookingRoomRows" model="Model" />
+        <div class="col-xl-4">
+            <div class="row">
+                <div class="col-md-6 col-xl-12">
+                    <partial name="_BookingContact" model="Model" />
+                </div>
+                <div class="col-md-6 col-xl-12">
+                    <div class="card" data-section="Rooms">
+                        <div class="card-body">
+                            <h4 class="card-title mb-4"><i class="bx bx-bed me-1"></i> Rooms</h4>
+                            <partial name="_BookingRoomRows" model="Model" />
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -149,5 +154,6 @@
     <script src="~/back/assets/libs/bootstrap-timepicker/js/bootstrap-timepicker.min.js"></script>
     <script src="~/back/assets/js/time-24h.js"></script>
     <script src="~/back/assets/js/booking-form.js" asp-append-version="true"></script>
+    <script src="~/back/assets/js/booking-guard.js" asp-append-version="true"></script>
     <script src="~/back/assets/js/attachment-dropzones.js"></script>
 }

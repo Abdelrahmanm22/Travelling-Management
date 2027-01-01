@@ -43,6 +43,11 @@
                                    class="form-check-input me-1 align-middle" @(Model.GuestArranged ? "checked" : "") />
                             <span>Guest-arranged nights</span>
                         </label>
+                        <label class="mb-2 ms-3">
+                            <input type="checkbox" name="unfinished" value="true"
+                                   class="form-check-input me-1 align-middle" @(Model.Unfinished ? "checked" : "") />
+                            <span>Unfinished only</span>
+                        </label>
                     </div>
                     <div class="col-12 col-xl-2 text-sm-end">
                         <button type="submit" class="btn btn-primary waves-effect waves-light">
@@ -169,6 +174,13 @@
                                         <span class="badge @statusBadge.CssClass">
                                             <i class="bx @statusBadge.Icon me-1"></i>@statusBadge.Label
                                         </span>
+                                        @if (b.IsUnfinished)
+                                        {
+                                            <span class="badge bg-warning-subtle text-warning d-block mt-1"
+                                                  title="Still missing: @string.Join(", ", b.MissingDetails())">
+                                                <i class="bx bx-time-five me-1"></i>Unfinished
+                                            </span>
+                                        }
                                     </td>
                                     @if (Model.CanViewPricing)
                                     {

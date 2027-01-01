@@ -44,7 +44,7 @@
                 @foreach (var account in accounts)
                 {
                     <tr>
-                        <td>@account.Guest.FullName</td>
+                        <td>@account.Guest.DisplayName</td>
                         @if (Model.CanViewPricing)
                         {
                             <td class="text-end">@Money.Format(account.Due)</td>
@@ -103,7 +103,7 @@ else
                                 <span class="d-block text-muted small">by @t.CreatedByName</span>
                             }
                         </td>
-                        <td>@(booking.Guests.FirstOrDefault(g => g.Id == t.GuestId)?.FullName ?? "Not assigned")</td>
+                        <td>@(booking.Guests.FirstOrDefault(g => g.Id == t.GuestId)?.DisplayName ?? "Not assigned")</td>
                         <td><span class="badge @typeBadge.CssClass"><i class="bx @typeBadge.Icon me-1"></i>@typeBadge.Label</span></td>
                         <td><span class="badge @methodBadge.CssClass"><i class="bx @methodBadge.Icon me-1"></i>@methodBadge.Label</span></td>
                         @* Receipts and the logger share cells so Amount and the buttons fit without scrolling. *@

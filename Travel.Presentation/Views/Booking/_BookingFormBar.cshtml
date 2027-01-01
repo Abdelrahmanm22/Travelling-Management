@@ -39,8 +39,14 @@
             <i class="bx bx-error-circle me-1"></i><span id="bar-errors-text"></span>
         </button>
         <a asp-action="Index" class="btn btn-light d-none d-sm-inline-block">Cancel</a>
-        <button type="submit" class="btn btn-primary">
+        @* First in the markup so Enter still does the full save; shown to the left of it. formnovalidate
+           keeps jquery-validate from blocking on the boxes this save allows to stay empty. *@
+        <button type="submit" class="btn btn-primary order-2">
             <i class="bx bx-save me-1"></i>@(isCreate ? "Save Booking" : "Save Changes")
+        </button>
+        <button type="submit" class="btn btn-soft-warning order-1" name="SaveAsUnfinished" value="true" formnovalidate
+                title="Save now and fill in the missing details later">
+            <i class="bx bx-time-five me-1"></i><span class="d-none d-sm-inline">Save as </span>Unfinished
         </button>
     </div>
 </div>
