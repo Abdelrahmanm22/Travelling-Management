@@ -42,12 +42,20 @@ namespace Travel.Presentation.ViewModels
         /// <summary>With no destination chosen, rows from several destinations can share a day — say which.</summary>
         public bool ShowDestination => DestinationId is null;
 
-        public int MovementCount => Days.Sum(d => d.Rows.Count);
-        public int NeedsReviewCount => Days.Sum(d => d.Rows.Count(r => r.NeedsReview));
-        public int NoFlightCount => Days.Sum(d => d.Rows.Count(r => r.NoFlightRecorded));
+        // Transfers, not rows: bookings sharing one count once.
+        public int MovementCount => Days.Sum(d => d.Transfers.Count);
+        public int NeedsReviewCount => Days.Sum(d => d.Transfers.Count(t => t.Any(r => r.NeedsReview)));
+        public int NoFlightCount => Days.Sum(d => d.Transfers.Count(t => t.Any(r => r.NoFlightRecorded)));
     }
 
-    public record MovementReportDay(DateOnly Date, IReadOnlyList<MovementReportRow> Rows);
+    public record MovementReportDay(DateOnly Date, IReadOnlyList<MovementReportRow> Rows)
+    {
+        /// <summary>The day's rows, kept together per transfer, in pickup-time order.</summary>
+        public IReadOnlyList<IReadOnlyList<MovementReportRow>> Transfers { get; } = Rows
+            .GroupBy(r => r.TransferKey)
+            .Select(g => (IReadOnlyList<MovementReportRow>)g.ToList())
+            .ToList();
+    }
 
     /// <summary>One movement as both renderers print it. Never carries a price or a phone number.</summary>
     public record MovementReportRow(
@@ -63,7 +71,8 @@ namespace Travel.Presentation.ViewModels
         string Driver,
         string Status,
         bool NeedsReview,
-        bool NoFlightRecorded)
+        bool NoFlightRecorded,
+        string TransferKey)
     {
         public static MovementReportRow From(MovementLine line) => new(
             line.BookingId,
@@ -78,6 +87,7 @@ namespace Travel.Presentation.ViewModels
             line.DriverName,
             MovementText.Status(line),
             line.NeedsReview,
-            line.NoFlightRecorded);
+            line.NoFlightRecorded,
+            line.TransferKey);
     }
 }

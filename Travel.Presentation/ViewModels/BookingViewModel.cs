@@ -19,15 +19,16 @@ namespace Travel.Presentation.ViewModels
         [Display(Name = "Email")]
         public string GuestEmail { get; set; } = string.Empty;
 
-        [EmailAddress]
-        [StringLength(150)]
-        [Display(Name = "Second email")]
-        public string? GuestSecondEmail { get; set; }
+        /// <summary>The extra addresses, one input each; blank ones are dropped on save.</summary>
+        public List<EmailInput> MoreEmails { get; set; } = new();
 
         [Required(ErrorMessage = "Phone is required.")]
         [StringLength(30)]
         [Display(Name = "Phone")]
         public string GuestPhone { get; set; } = string.Empty;
+
+        /// <summary>The extra numbers, one input each; blank ones are dropped on save.</summary>
+        public List<PhoneInput> MorePhones { get; set; } = new();
 
         // Nullable + [Required] for the same reason as Category: an empty <select> on a non-nullable
         // int yields the raw binder message instead of a friendly one. The column itself is nullable —
@@ -158,6 +159,12 @@ namespace Travel.Presentation.ViewModels
         public string? Notes { get; set; }
 
         public bool IsManuallyEdited { get; set; }
+
+        /// <summary>Set by the "Save as unfinished" button: details not known yet may stay empty.</summary>
+        public bool SaveAsUnfinished { get; set; }
+
+        /// <summary>What a saved unfinished booking still waits for — display only.</summary>
+        public IReadOnlyList<string> Missing { get; set; } = new List<string>();
 
         // Display-only — set by the generator / controller.
         public int ExtraNights { get; set; }

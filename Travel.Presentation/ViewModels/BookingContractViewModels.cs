@@ -13,6 +13,7 @@ namespace Travel.Presentation.ViewModels
         public string PackageName { get; init; } = string.Empty;
         public BookingStatus Status { get; init; }
         public bool IsPriced { get; init; }
+        public bool IsUnfinished { get; init; }
 
         public required ContractDocument Document { get; init; }
         public required ContractBasis Basis { get; init; }

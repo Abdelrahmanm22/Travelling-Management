@@ -26,6 +26,7 @@ namespace Travel.Presentation.ViewModels
         /// <summary>Only bookings carrying extra nights the guest arranged themselves.</summary>
         [Display(Name = "Guest-arranged nights")]
         public bool GuestArranged { get; set; }
+        public bool Unfinished { get; set; }
 
         public IEnumerable<SelectListItem> PackageOptions { get; set; } = Enumerable.Empty<SelectListItem>();
 
@@ -39,7 +40,7 @@ namespace Travel.Presentation.ViewModels
         /// <summary>True when at least one filter is active — distinguishes "no matches" from "no bookings yet".</summary>
         public bool HasFilters =>
             ArrivalFrom is not null || ArrivalTo is not null || PackageId is not null
-            || Status is not null || GuestArranged;
+            || Status is not null || GuestArranged || Unfinished;
     }
 
     /// <summary>

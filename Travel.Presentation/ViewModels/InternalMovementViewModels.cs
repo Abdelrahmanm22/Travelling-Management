@@ -40,7 +40,9 @@ namespace Travel.Presentation.ViewModels
     }
 
     /// <summary>One booking card on the board, with the two permissions it renders differently for.</summary>
-    public record BoardCardViewModel(BoardBooking Card, bool CanManage, bool CanOpenBooking, DateOnly Date);
+    public record BoardCardViewModel(
+        BoardBooking Card, bool CanManage, bool CanOpenBooking, DateOnly Date,
+        IReadOnlyDictionary<string, IReadOnlyList<MovementLine>> Shared);
 
     /// <summary>
     /// The popup's JSON post. Create (<see cref="Id"/> null) carries one or more bookings and makes one
@@ -58,6 +60,9 @@ namespace Travel.Presentation.ViewModels
         public string? PickupTime { get; set; }
 
         public List<MovementBookingInput> Bookings { get; set; } = new();
+
+        /// <summary>Edit only: bookings to take off a shared transfer.</summary>
+        public List<int>? RemovedBookingIds { get; set; }
     }
 
     public class MovementBookingInput
