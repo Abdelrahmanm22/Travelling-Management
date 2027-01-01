@@ -212,7 +212,9 @@ namespace Travel.Domain.Services.BlockServices
         // See BlockSummary.MissingDomesticFlightCount — same fact, per booking, and equally screen-only.
         bool MissingDomesticFlightDoc,
         // The domestic flights on this group that tick this booking.
-        IReadOnlyList<BlockFlightLine> DomesticFlights);
+        IReadOnlyList<BlockFlightLine> DomesticFlights,
+        // Screen-only: details are still to come (some guest names may read "Name to come").
+        bool IsUnfinished);
 
     public sealed record BlockFile(BlockSummary Summary, IReadOnlyList<BlockBookingLine> Bookings);
 
