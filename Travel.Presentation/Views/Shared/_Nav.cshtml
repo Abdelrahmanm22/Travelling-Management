@@ -35,6 +35,15 @@
 			<button type="button" class="btn btn-sm px-3 font-size-16 header-item waves-effect" id="vertical-menu-btn">
 				<i class="fa fa-fw fa-bars"></i>
 			</button>
+
+			<!-- Search: a booking code or a guest's name, from any page -->
+			<permission required="@Travel.Domain.Authorization.Permissions.Bookings.View">
+				<form class="global-search align-self-center" method="get" asp-controller="Search" asp-action="Index" role="search">
+					<i class="bx bx-search" aria-hidden="true"></i>
+					<input type="search" name="q" class="form-control" placeholder="Guest or booking code" aria-label="Find a guest or booking code"
+						   value="@(ViewContext.RouteData.Values["controller"] as string == "Search" ? Context.Request.Query["q"].ToString() : "")" />
+				</form>
+			</permission>
 		</div>
 
 		<div class="d-flex">
