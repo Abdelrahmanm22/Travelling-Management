@@ -127,7 +127,7 @@ namespace Travel.Presentation.Controllers
         [HttpPost]
         [ValidateAntiForgeryToken]
         [Authorize(Policy = Permissions.InternalMovements.Manage)]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<IActionResult> Delete(int id, bool wholeTransfer = false)
         {
             var movement = await _unitOfWork.Repository<InternalMovement>()
                 .GetByIdAsync(new BaseSpecifications<InternalMovement>(m => m.Id == id));
@@ -137,11 +137,14 @@ namespace Travel.Presentation.Controllers
                 return Json(new { success = false, message = "This movement no longer exists. Reload the board." });
             }
 
-            _unitOfWork.Repository<InternalMovement>().Delete(movement);
+            // The popup deletes the whole transfer; the "Needs review" list takes out one booking only.
+            var doomed = wholeTransfer ? await LoadTransferAsync(movement) : new List<InternalMovement> { movement };
+            foreach (var one in doomed)
+                _unitOfWork.Repository<InternalMovement>().Delete(one);
             await _unitOfWork.CompleteAsync();
-            _logger.LogInformation("Movement #{MovementId} deleted", id);
+            _logger.LogInformation("Movement #{MovementId} deleted ({Count} row(s))", id, doomed.Count);
 
-            return Json(new { success = true, message = "Movement deleted." });
+            return Json(new { success = true, message = doomed.Count > 1 ? "Transfer deleted." : "Movement deleted." });
         }
 
         private async Task<IActionResult> CreateAsync(MovementSaveRequest request)
@@ -177,12 +180,14 @@ namespace Travel.Presentation.Controllers
                     inputs.Count, destination.Name.Trim(), request.Date.ToString("yyyy-MM-dd"), string.Join("; ", errors));
 
             var userName = await CurrentUserNameAsync();
+            var transferId = inputs.Count > 1 ? Guid.NewGuid() : (Guid?)null;
             var created = new List<InternalMovement>();
             foreach (var input in inputs)
             {
                 var movement = new InternalMovement
                 {
                     BookingId = input.BookingId,
+                    TransferId = transferId,
                     DestinationId = destination.Id,
                     Date = request.Date,
                     MovementTypeId = type!.Id,
@@ -209,7 +214,7 @@ namespace Travel.Presentation.Controllers
             return Json(new
             {
                 success = true,
-                message = created.Count == 1 ? "Movement recorded." : $"{created.Count} movements recorded.",
+                message = created.Count == 1 ? "Movement recorded." : $"One transfer recorded for {created.Count} bookings.",
             });
         }
 
@@ -234,29 +239,57 @@ namespace Travel.Presentation.Controllers
 
             var pickup = ParseTime(request.PickupTime, errors);
 
-            // The booking, destination and day come from the stored row, never the post.
-            var input = request.Bookings?.FirstOrDefault(b => b.BookingId == movement.BookingId)
-                        ?? new MovementBookingInput { BookingId = movement.BookingId, Pax = 0 };
+            // The bookings, destination and day come from the stored rows, never the post. The type,
+            // driver and pickup time apply to every booking on the transfer; pax is each one's own.
+            var rows = await LoadTransferAsync(movement);
+            var removed = rows.Where(r => request.RemovedBookingIds?.Contains(r.BookingId) == true).ToList();
+            var kept = rows.Except(removed).ToList();
+            if (kept.Count == 0)
+                errors.Add("Keep at least one booking, or delete the transfer.");
 
-            var qualification = await _query.QualifyAsync(movement.DestinationId, movement.Date, new[] { movement.BookingId });
-            CheckBookings(movement.Destination, qualification, new[] { input }, errors);
+            var inputs = kept
+                .Select(r => request.Bookings?.FirstOrDefault(b => b.BookingId == r.BookingId)
+                             ?? new MovementBookingInput { BookingId = r.BookingId, Pax = 0 })
+                .ToList();
+            if (rows.Count > 1 && request.Bookings?.Any(b => rows.All(r => r.BookingId != b.BookingId)) == true)
+                errors.Add("This transfer has changed. Reload the board and try again.");
+
+            var qualification = await _query.QualifyAsync(movement.DestinationId, movement.Date, kept.Select(r => r.BookingId).ToList());
+            CheckBookings(movement.Destination, qualification, inputs, errors);
 
             if (errors.Count > 0)
                 return Refuse(errors, "Movement #{MovementId} edit refused: {Errors}", id, string.Join("; ", errors));
 
-            movement.MovementTypeId = type!.Id;
-            movement.DriverId = driver!.Id;
-            movement.PickupTime = pickup!.Value;
-            movement.Pax = input.Pax;
-            movement.UpdatedAt = DateTime.UtcNow;
-            movement.UpdatedByName = await CurrentUserNameAsync();
+            var userName = await CurrentUserNameAsync();
+            foreach (var row in kept)
+            {
+                row.MovementTypeId = type!.Id;
+                row.DriverId = driver!.Id;
+                row.PickupTime = pickup!.Value;
+                row.Pax = inputs.First(i => i.BookingId == row.BookingId).Pax;
+                row.UpdatedAt = DateTime.UtcNow;
+                row.UpdatedByName = userName;
+                _unitOfWork.Repository<InternalMovement>().Update(row);
+            }
+            foreach (var row in removed)
+                _unitOfWork.Repository<InternalMovement>().Delete(row);
 
-            _unitOfWork.Repository<InternalMovement>().Update(movement);
             await _unitOfWork.CompleteAsync();
-            _logger.LogInformation("Movement #{MovementId} edited for {BookingCode}, driver #{DriverId}",
-                movement.Id, movement.Booking.Code, driver.Id);
+            _logger.LogInformation("Movement #{MovementId} edited ({Kept} booking(s), {Removed} taken out), driver #{DriverId}",
+                movement.Id, kept.Count, removed.Count, driver!.Id);
 
-            return Json(new { success = true, message = "Movement updated." });
+            return Json(new { success = true, message = kept.Count > 1 ? "Transfer updated." : "Movement updated." });
+        }
+
+        // The movement and everyone sharing its transfer; just itself when it travels alone.
+        private async Task<List<InternalMovement>> LoadTransferAsync(InternalMovement movement)
+        {
+            if (movement.TransferId is not { } transferId)
+                return new List<InternalMovement> { movement };
+
+            var others = await _unitOfWork.Repository<InternalMovement>().GetAllAsync(
+                new BaseSpecifications<InternalMovement>(m => m.TransferId == transferId && m.Id != movement.Id));
+            return others.Prepend(movement).ToList();
         }
 
         // Every booking must be in the destination on the day right now, and no movement may carry more

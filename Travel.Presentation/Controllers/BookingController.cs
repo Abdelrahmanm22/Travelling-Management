@@ -178,10 +178,11 @@ namespace Travel.Presentation.Controllers
 
         [Authorize(Policy = Permissions.Bookings.View)]
         public async Task<IActionResult> Index(DateOnly? arrivalFrom, DateOnly? arrivalTo, int? packageId,
-                                               BookingStatus? status, bool guestArranged = false)
+                                               BookingStatus? status, bool guestArranged = false,
+                                               bool unfinished = false)
         {
             var bookings = await _unitOfWork.Repository<Booking>()
-                .GetAllAsync(new BookingListSpec(arrivalFrom, arrivalTo, packageId, status, guestArranged));
+                .GetAllAsync(new BookingListSpec(arrivalFrom, arrivalTo, packageId, status, guestArranged, unfinished));
 
             return View(new BookingListViewModel
             {
@@ -190,6 +191,7 @@ namespace Travel.Presentation.Controllers
                 PackageId = packageId,
                 Status = status,
                 GuestArranged = guestArranged,
+                Unfinished = unfinished,
                 PackageOptions = await BuildPackageFilterOptionsAsync(),
                 Bookings = bookings.ToList(),
                 CanViewPricing = await CanAsync(Permissions.Bookings.ViewPricing),
@@ -291,6 +293,37 @@ namespace Travel.Presentation.Controllers
                 .ToList();
         }
 
+        /// <summary>
+        /// Bookings that look like the one being saved: a traveller with the same name on dates that
+        /// overlap. The form asks before saving; it is a warning, so nothing is refused here.
+        /// </summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Policy = Permissions.Bookings.View)]
+        public async Task<IActionResult> SimilarBookings(int id, DateOnly? arrivalDate, DateOnly? departureDate, List<string?> names)
+        {
+            var wanted = (names ?? new()).Select(SearchText.Fold).Where(n => n.Length > 0).ToHashSet();
+            if (arrivalDate is not { } from || wanted.Count == 0)
+                return Json(new { matches = Array.Empty<object>() });
+
+            var to = departureDate > from ? departureDate.Value : from.AddDays(1);
+            var overlapping = await _unitOfWork.Repository<Booking>().GetAllAsync(new BookingSearchSpec(id, from, to));
+
+            var matches = overlapping
+                .Where(b => b.Guests.Any(g => wanted.Contains(SearchText.Fold(g.FullName))))
+                .Take(5)
+                .Select(b => new
+                {
+                    code = b.Code,
+                    guest = b.LeadGuestName,
+                    dates = $"{b.ArrivalDate:dd MMM yyyy} to {b.DepartureDate:dd MMM yyyy}",
+                    url = Url.Action(nameof(Details), new { id = b.Id }),
+                })
+                .ToList();
+
+            return Json(new { matches });
+        }
+
         [Authorize(Policy = Permissions.Bookings.Export)]
         public async Task<IActionResult> Export(int id)
         {
@@ -336,12 +369,14 @@ namespace Travel.Presentation.Controllers
             var canRecordPayments = await CanAsync(Permissions.Transactions.Create);
 
             ValidateBooking(model, package, isCreate: true);
+            if (model.SaveAsUnfinished)
+                AllowBlankDetails(model);
             if (hasPostedStays)
                 ValidateStaySchedule(model);
             ValidateGuestsAndRooms(model);
             ValidateAttachments(model);
             ValidateAttachmentFiles(model.FirstPaymentFiles, nameof(model.FirstPaymentFiles), AttachmentRules.MaxReceiptFiles);
-            if (canEditPricing)
+            if (canEditPricing && !model.SaveAsUnfinished)
                 ValidatePricing(model);
             if (canRecordPayments)
                 ValidateFirstPayment(model, PostedGrandTotal(model));
@@ -410,6 +445,8 @@ namespace Travel.Presentation.Controllers
                 });
             }
 
+            booking.IsUnfinished = model.SaveAsUnfinished && booking.MissingDetails().Count > 0;
+
             try
             {
                 await _codes.AddWithCodeAsync(booking, CodePrefixes.Booking);
@@ -441,7 +478,9 @@ namespace Travel.Presentation.Controllers
                 _logger.LogInformation("First payment recorded on {BookingCode}: {Amount} by {Method}",
                     booking.Code, Money.Format(model.FirstPaymentAmount), model.FirstPaymentMethod);
 
-            TempData["Success"] = $"Booking {booking.Code} created successfully.";
+            TempData["Success"] = booking.IsUnfinished
+                ? $"Booking {booking.Code} saved as unfinished. Still missing: {string.Join(", ", booking.MissingDetails())}."
+                : $"Booking {booking.Code} created successfully.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -456,6 +495,8 @@ namespace Travel.Presentation.Controllers
             model.ContractLink = booking.Attachments
                 .FirstOrDefault(a => a.Category == AttachmentCategory.Contract)?.LinkUrl;
             model.ExistingAttachments = ToAttachmentViewModels(booking.Attachments);
+            if (booking.IsUnfinished)
+                model.Missing = booking.MissingDetails();
             var package = await LoadPackageAsync(booking.PackageId);
             await PopulateFormAsync(model, package);
             return View(model);
@@ -472,10 +513,12 @@ namespace Travel.Presentation.Controllers
             var canEditPricing = await CanAsync(Permissions.Bookings.EditPricing);
 
             ValidateBooking(model, package, isCreate: false);
+            if (model.SaveAsUnfinished)
+                AllowBlankDetails(model);
             ValidateStaySchedule(model);
             ValidateGuestsAndRooms(model);
             ValidateAttachments(model);
-            if (canEditPricing)
+            if (canEditPricing && !model.SaveAsUnfinished)
                 ValidatePricing(model);
 
             if (!ModelState.IsValid)
@@ -495,7 +538,7 @@ namespace Travel.Presentation.Controllers
             var postedIds = (model.Guests ?? new()).Select(g => g.Id).ToHashSet();
             var paidAndRemoved = booking.Guests
                 .Where(g => !postedIds.Contains(g.Id) && booking.Transactions.Any(t => t.GuestId == g.Id))
-                .Select(g => g.FullName)
+                .Select(g => g.DisplayName)
                 .ToList();
             if (paidAndRemoved.Count > 0)
             {
@@ -604,6 +647,9 @@ namespace Travel.Presentation.Controllers
                 });
             }
 
+            // Once marked, it stays marked until nothing is missing.
+            booking.IsUnfinished = (model.SaveAsUnfinished || booking.IsUnfinished) && booking.MissingDetails().Count > 0;
+
             _unitOfWork.Repository<Booking>().Update(booking);
             await _unitOfWork.CompleteAsync();
 
@@ -614,7 +660,9 @@ namespace Travel.Presentation.Controllers
             // The field-level changes are in the booking's audit trail; the log only marks the save.
             _logger.LogInformation("Booking {BookingCode} edited", booking.Code);
 
-            TempData["Success"] = "Booking updated successfully.";
+            TempData["Success"] = booking.IsUnfinished
+                ? $"Booking {booking.Code} saved as unfinished. Still missing: {string.Join(", ", booking.MissingDetails())}."
+                : "Booking updated successfully.";
             return RedirectToAction(nameof(Index));
         }
 
@@ -658,6 +706,7 @@ namespace Travel.Presentation.Controllers
             booking.ExtraNights = itinerary.ExtraNights;
             booking.ExtensionReason = itinerary.ExtensionReason;
             booking.IsManuallyEdited = false;
+            booking.IsUnfinished = booking.IsUnfinished && booking.MissingDetails().Count > 0;
 
             _unitOfWork.Repository<Booking>().Update(booking);
             await _unitOfWork.CompleteAsync();
@@ -699,6 +748,15 @@ namespace Travel.Presentation.Controllers
             {
                 _logger.LogWarning("Booking status refused: booking #{BookingId} not found", id);
                 return Json(new { success = false, message = "Booking not found." });
+            }
+
+            if (status == BookingStatus.Completed && booking.IsUnfinished)
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = $"Booking {booking.Code} is unfinished. Fill in the missing details before marking it completed.",
+                });
             }
 
             var oldStatus = booking.Status;
@@ -989,7 +1047,7 @@ namespace Travel.Presentation.Controllers
             return (model.Guests ?? new()).Select((input, index) =>
             {
                 var guest = unused.Remove(input.Id, out var found) ? found : new BookingGuest();
-                guest.FullName = input.FullName.Trim();
+                guest.FullName = (input.FullName ?? string.Empty).Trim();
                 guest.Type = input.Type;
                 guest.Age = input.Type == GuestType.Adult ? null : input.Age;
                 guest.IsLeadGuest = index == model.LeadGuestIndex;
@@ -1165,6 +1223,34 @@ namespace Travel.Presentation.Controllers
 
             if (!package.TotalNights.HasValue && model.DepartureDate <= model.ArrivalDate)
                 ModelState.AddModelError(nameof(model.DepartureDate), "Departure must be after arrival (at least 1 night).");
+        }
+
+        /// <summary>
+        /// "Save as unfinished": contact details, nationality and the names of the other travellers may
+        /// be empty. Anything typed is still checked, and the lead guest's name is still needed — it is
+        /// what the booking is called everywhere. Ages and prices are relaxed where they are checked.
+        /// </summary>
+        private void AllowBlankDetails(BookingViewModel model)
+        {
+            void Forgive(string key, string? value)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                    ModelState.Remove(key);
+            }
+
+            Forgive(nameof(model.GuestEmail), model.GuestEmail);
+            Forgive(nameof(model.GuestPhone), model.GuestPhone);
+            Forgive(nameof(model.NationalityId), model.NationalityId?.ToString());
+            model.GuestEmail ??= string.Empty;
+            model.GuestPhone ??= string.Empty;
+
+            var guests = model.Guests ?? new();
+            for (var i = 0; i < guests.Count; i++)
+            {
+                if (i != model.LeadGuestIndex)
+                    Forgive($"Guests[{i}].FullName", guests[i].FullName);
+                guests[i].FullName ??= string.Empty;
+            }
         }
 
         /// <summary>
@@ -1354,6 +1440,9 @@ namespace Travel.Presentation.Controllers
                     continue;
 
                 var (min, max) = guest.Type == GuestType.Child ? (6, 12) : (0, 5);
+
+                if (guest.Age is null && model.SaveAsUnfinished)
+                    continue;
 
                 if (guest.Age is null)
                     ModelState.AddModelError($"Guests[{i}].Age", "Age is required.");

@@ -21,7 +21,7 @@ namespace Travel.Presentation.Controllers
 {
     /// <summary>
     /// A booking's travel voucher — the PDF, and emailing it to the client. Every action is gated on
-    /// <see cref="Permissions.Bookings.Voucher"/>; a cancelled booking never gets one. Each send, and each
+    /// <see cref="Permissions.Bookings.Voucher"/>; neither a cancelled nor an unfinished booking gets one. Each send, and each
     /// failed send, is written to the booking's audit trail.
     /// </summary>
     [Authorize(Policy = Permissions.Bookings.Voucher)]
@@ -73,6 +73,13 @@ namespace Travel.Presentation.Controllers
                 return RedirectToAction("Details", "Booking", new { id });
             }
 
+            if (booking.IsUnfinished)
+            {
+                _logger.LogWarning("Voucher for booking {BookingCode} refused: booking is unfinished", booking.Code);
+                TempData["Error"] = "An unfinished booking has no voucher. Fill in the missing details first.";
+                return RedirectToAction("Details", "Booking", new { id });
+            }
+
             if (!Enum.IsDefined(language))
                 language = VoucherLanguage.English;
 
@@ -93,6 +100,8 @@ namespace Travel.Presentation.Controllers
 
             if (booking.Status == BookingStatus.Cancelled)
                 return Refuse(booking, "A cancelled booking has no voucher.");
+            if (booking.IsUnfinished)
+                return Refuse(booking, "An unfinished booking has no voucher. Fill in the missing details first.");
 
             if (!Enum.IsDefined(language))
                 return Refuse(booking, "Choose English or Portuguese.");

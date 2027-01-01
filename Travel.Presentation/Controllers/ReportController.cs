@@ -98,7 +98,7 @@ namespace Travel.Presentation.Controllers
                 booking.Guests
                        .OrderByDescending(g => g.IsLeadGuest)
                        .ThenBy(g => g.SortOrder)
-                       .Select(g => g.FullName)
+                       .Select(g => g.DisplayName)
                        .ToList(),
                 // A null flight date means "not recorded yet" — the package date stands in, exactly as
                 // the spec's filter does, so the date shown is always the date that matched.
@@ -245,7 +245,7 @@ namespace Travel.Presentation.Controllers
             var guests = booking.Guests
                 .OrderByDescending(g => g.IsLeadGuest)
                 .ThenBy(g => g.SortOrder)
-                .Select(g => new ToursReportGuest(g.FullName, toursByGuest[g.Id].ToHashSet()))
+                .Select(g => new ToursReportGuest(g.DisplayName, toursByGuest[g.Id].ToHashSet()))
                 .ToList();
 
             // A booking with no guests still keeps a row — dropping it would hide its tours.

@@ -91,7 +91,8 @@ namespace Travel.Presentation.Controllers
                 PackageId = booking.PackageId,
                 PackageName = booking.Package?.Name ?? string.Empty,
                 Status = booking.Status,
-                IsPriced = booking.IsPriced,
+                IsPriced = booking.IsPriced && !booking.IsUnfinished,
+                IsUnfinished = booking.IsUnfinished,
                 Document = document,
                 Basis = basis,
                 Warnings = warnings,
@@ -184,6 +185,9 @@ namespace Travel.Presentation.Controllers
             if (booking is null) return Refuse("Booking not found.", "Contract generation refused: booking #{BookingId} not found", request.BookingId);
             if (booking.Status == BookingStatus.Cancelled)
                 return Refuse("A cancelled booking has no contract.", "Contract generation for {BookingCode} refused: booking is cancelled", booking.Code);
+            if (booking.IsUnfinished)
+                return Refuse("This booking is unfinished. Fill in the missing details before generating the contract.",
+                    "Contract generation for {BookingCode} refused: booking is unfinished", booking.Code);
             if (!booking.IsPriced)
                 return Refuse("This booking isn't fully priced. Price it on the booking before generating the contract.",
                     "Contract generation for {BookingCode} refused: booking is not priced", booking.Code);

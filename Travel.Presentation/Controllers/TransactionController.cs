@@ -291,7 +291,7 @@ namespace Travel.Presentation.Controllers
         private static List<SelectListItem> PassengerOptions(Booking? booking) =>
             (booking?.Guests ?? new List<BookingGuest>())
                 .OrderBy(g => g.SortOrder)
-                .Select(g => new SelectListItem(g.FullName, g.Id.ToString()))
+                .Select(g => new SelectListItem(g.DisplayName, g.Id.ToString()))
                 .ToList();
 
         // The id is checked against this booking, so a posted one can't put money on someone else's.
