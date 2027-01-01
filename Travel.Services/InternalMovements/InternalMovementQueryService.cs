@@ -37,8 +37,10 @@ namespace Travel.Services.InternalMovements
             {
                 var present = bookings.Count(b => MovementPresence.Evaluate(b, destinationId, day, groups).Qualifies);
                 var recorded = byDay[day].ToList();
-                var review = recorded.Count(m => MovementPresence.ReviewReason(m, m.Booking, destinationName, groups) is not null);
-                days.Add(new CalendarDay(day, present, recorded.Count, review));
+                var transfers = recorded.GroupBy(m => m.TransferId?.ToString("N") ?? m.Id.ToString()).ToList();
+                var review = transfers.Count(t => t.Any(m =>
+                    MovementPresence.ReviewReason(m, m.Booking, destinationName, groups) is not null));
+                days.Add(new CalendarDay(day, present, transfers.Count, review));
             }
 
             return days;
@@ -101,7 +103,11 @@ namespace Travel.Services.InternalMovements
                 Departing = departing.OrderBy(EarliestHint).ThenBy(c => c.Code, StringComparer.Ordinal).ToList(),
                 Staying = staying,
                 Elsewhere = elsewhere.OrderBy(c => c.ElsewhereLabel).ThenBy(c => c.Code, StringComparer.Ordinal).ToList(),
-                MovementCount = lines.Count,
+                Shared = lines
+                    .GroupBy(l => l.TransferKey)
+                    .Where(g => g.Count() > 1)
+                    .ToDictionary(g => g.Key, g => (IReadOnlyList<MovementLine>)g.ToList()),
+                MovementCount = lines.Select(l => l.TransferKey).Distinct().Count(),
             };
         }
 
@@ -162,6 +168,7 @@ namespace Travel.Services.InternalMovements
             return new MovementLine
             {
                 Id = m.Id,
+                TransferId = m.TransferId,
                 Date = m.Date,
                 PickupTime = m.PickupTime,
                 DestinationId = m.DestinationId,
