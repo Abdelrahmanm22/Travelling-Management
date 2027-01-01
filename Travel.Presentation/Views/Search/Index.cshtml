@@ -1,0 +1,61 @@
+@model Travel.Presentation.ViewModels.SearchViewModel
+@using Travel.Presentation.Helpers
+@{
+    ViewData["Title"] = "Search";
+}
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Query.Length == 0)
+        {
+            <p class="text-muted mb-0">Type a guest's name or a booking code in the box at the top.</p>
+        }
+        else if (Model.Total == 0)
+        {
+            <p class="mb-1">No booking matches <strong>@Model.Query</strong>.</p>
+            <p class="text-muted mb-0">Try part of the name, or the number of the booking code. A name needs at least two letters.</p>
+        }
+        else
+        {
+            <p class="text-muted">
+                @Model.Total booking@(Model.Total == 1 ? "" : "s") for <strong>@Model.Query</strong>@(Model.Total > Model.Hits.Count ? $" — showing the latest {Model.Hits.Count}" : "")
+            </p>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr><th style="width:130px">Code</th><th>Guest</th><th>Arrival → Departure</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var hit in Model.Hits)
+                        {
+                            var b = hit.Booking;
+                            var badge = StatusBadges.ForBooking(b.Status);
+                            <tr>
+                                <td>
+                                    <a asp-controller="Booking" asp-action="Details" asp-route-id="@b.Id">
+                                        <span class="badge bg-primary-subtle text-primary font-monospace">@b.Code</span>
+                                    </a>
+                                </td>
+                                <td>
+                                    <a asp-controller="Booking" asp-action="Details" asp-route-id="@b.Id" class="fw-semibold">@b.LeadGuestName</a>
+                                    @if (hit.MatchedGuest is not null)
+                                    {
+                                        <div class="small text-muted">with @hit.MatchedGuest</div>
+                                    }
+                                </td>
+                                <td class="text-nowrap">@b.ArrivalDate.ToString("dd MMM yyyy") <span class="text-muted">→</span> @b.DepartureDate.ToString("dd MMM yyyy")</td>
+                                <td>
+                                    <span class="badge @badge.CssClass"><i class="bx @badge.Icon me-1"></i>@badge.Label</span>
+                                    @if (b.IsUnfinished)
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning"><i class="bx bx-time-five me-1"></i>Unfinished</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
