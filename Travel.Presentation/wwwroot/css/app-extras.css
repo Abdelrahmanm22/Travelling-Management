@@ -2582,3 +2582,24 @@ body:has(.booking-form) .main-content { overflow: clip; }
 }
 
 .mt-stepper-lg input { width: 4.5rem; }
+
+/* Top-bar search (_Nav): a booking code or a guest's name. */
+.global-search { position: relative; width: 300px; margin-left: .5rem; }
+.global-search .bx-search { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--bs-secondary-color, #74788d); pointer-events: none; }
+.global-search .form-control { padding-left: 2.1rem; }
+
+@media (max-width: 767.98px) {
+    .global-search { width: 180px; margin-left: 0; }
+}
+
+@media (max-width: 420px) {
+    .global-search { width: 135px; }
+}
+
+/* Booking form on small laptops: the room type must stay readable in its narrow column. */
+#rooms-table th, #rooms-table td { padding-left: .35rem; padding-right: .35rem; }
+#rooms-table .room-type { min-width: 7rem; }
+#rooms-table .room-qty { min-width: 3.5rem; }
+
+/* The pax steppers sit under their labels at every width, so the three price boxes line up. */
+.mt-stepper-lg { display: flex; }
