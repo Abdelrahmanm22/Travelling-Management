@@ -326,6 +326,12 @@
                                     <span class="badge bg-primary-subtle text-primary font-monospace">@b.Code</span>
                                 }
                                 <span class="fw-semibold ms-1">@b.LeadGuestName</span>
+                                @if (b.IsUnfinished)
+                                {
+                                    <span class="badge bg-warning-subtle text-warning ms-1 d-print-none">
+                                        <i class="bx bx-time-five me-1"></i>Unfinished
+                                    </span>
+                                }
                                 @if (b.MissingDomesticFlightDoc)
                                 {
                                     @* d-print-none: an internal gap. The printed sheet goes to the
