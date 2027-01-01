@@ -35,6 +35,11 @@ namespace Travel.Domain.Services.InternalMovements
     public sealed class MovementLine
     {
         public int Id { get; init; }
+        public Guid? TransferId { get; init; }
+
+        /// <summary>Rows with the same key are one transfer.</summary>
+        public string TransferKey => TransferId?.ToString("N") ?? Id.ToString();
+
         public DateOnly Date { get; init; }
         public TimeOnly PickupTime { get; init; }
         public int DestinationId { get; init; }
@@ -109,6 +114,11 @@ namespace Travel.Domain.Services.InternalMovements
         public IReadOnlyList<BoardBooking> Staying { get; init; } = Array.Empty<BoardBooking>();
         public IReadOnlyList<BoardBooking> Elsewhere { get; init; } = Array.Empty<BoardBooking>();
 
+        /// <summary>The transfers with more than one booking, by <see cref="MovementLine.TransferKey"/>.</summary>
+        public IReadOnlyDictionary<string, IReadOnlyList<MovementLine>> Shared { get; init; } =
+            new Dictionary<string, IReadOnlyList<MovementLine>>();
+
+        /// <summary>Transfers, not rows: a shared one counts once.</summary>
         public int MovementCount { get; init; }
     }
 
