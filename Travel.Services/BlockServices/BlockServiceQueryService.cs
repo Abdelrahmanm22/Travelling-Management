@@ -164,7 +164,7 @@ namespace Travel.Services.BlockServices
 
             var guests = booking.Guests
                 .OrderBy(g => g.SortOrder)
-                .Select(g => new BlockGuestLine(g.FullName, g.Type, g.Age, g.IsLeadGuest))
+                .Select(g => new BlockGuestLine(g.DisplayName, g.Type, g.Age, g.IsLeadGuest))
                 .ToList();
 
             return new BlockBookingLine(
@@ -192,7 +192,8 @@ namespace Travel.Services.BlockServices
                 FlightDepartureDate: booking.FlightDepartureDate,
                 Guests: guests,
                 MissingDomesticFlightDoc: IsMissingFlight(booking.Id, status, needingFlight),
-                DomesticFlights: status.FlightsFor(booking.Id));
+                DomesticFlights: status.FlightsFor(booking.Id),
+                IsUnfinished: booking.IsUnfinished);
         }
 
         /// <summary>Sums quantities per room type, ordered SGL → DBL → TRP (the enum's own order).</summary>
