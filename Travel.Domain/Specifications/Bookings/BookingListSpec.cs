@@ -16,16 +16,17 @@ namespace Travel.Domain.Specifications.Bookings
     public class BookingListSpec : BaseSpecifications<Booking>
     {
         // Any of the four filters may be null, meaning "no constraint".
-        // guestArranged is a plain bool: false means "don't narrow", not "those without".
+        // guestArranged and unfinished are plain bools: false means "don't narrow", not "those without".
         public BookingListSpec(DateOnly? arrivalFrom = null, DateOnly? arrivalTo = null, int? packageId = null,
-                               BookingStatus? status = null, bool guestArranged = false)
+                               BookingStatus? status = null, bool guestArranged = false, bool unfinished = false)
             : base(b => (arrivalFrom == null || b.ArrivalDate >= arrivalFrom)
                      && (arrivalTo == null || b.ArrivalDate <= arrivalTo)
                      && (packageId == null || b.PackageId == packageId)
                      && (status == null || b.Status == status)
                      // Any() over a navigation on a bool column IS translatable — unlike Pax or
                      // GrandTotal, which are C# and must never reach Criteria.
-                     && (!guestArranged || b.Stays.Any(s => s.ExtraNightsArrangedByGuest)))
+                     && (!guestArranged || b.Stays.Any(s => s.ExtraNightsArrangedByGuest))
+                     && (!unfinished || b.IsUnfinished))
         {
             AddInclude("Package");
             AddInclude("Guests");      // LeadGuestName
